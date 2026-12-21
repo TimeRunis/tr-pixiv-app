@@ -1,0 +1,39 @@
+name: tr_pixiv
+description: "TR Pixiv — 一个专注于浏览、搜索与动图导出的第三方 pixiv 客户端。"
+publish_to: 'none'
+version: 1.0.0+3
+
+environment:
+  sdk: ^3.14.2
+  flutter: '>=3.50.2'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.13.0
+  tr_flutter_ui:
+    path: ../../projects/tr-flutter-ui
+  archive: ^4.0.0
+  crypto: ^3.0.3
+  file_selector: ^1.1.0
+  flutter_inappwebview: ^6.1.5
+  flutter_inappwebview_windows: ^0.6.0
+  flutter_secure_storage: ^10.0.0
+  http: ^1.7.0
+  image: ^4.13.1
+  path: ^1.9.1
+  path_provider: ^2.1.7
+  shared_preferences: ^2.5.6
+  socks5_proxy: ^2.1.2
+  super_clipboard: ^0.9.1
+  url_launcher: ^6.3.3
+  window_manager: ^0.7.2
+  share_plus: ^12.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
