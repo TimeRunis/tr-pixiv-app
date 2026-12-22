@@ -1,8 +1,11 @@
+import 'dart:io' show Platform;
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:share_plus/share_plus.dart' as share_plus;
 
+import 'android_file_saver.dart';
 import 'pixiv_client.dart' show PixivException;
 
 /// 把静态图片写入系统剪贴板。抽出接口便于测试保存 / 复制链路。
@@ -72,10 +75,12 @@ class ArtworkImageExporter {
     ImageClipboardWriter? clipboard,
     ImageSavePicker? savePicker,
   }) : clipboard = clipboard ?? const SystemImageClipboardWriter(),
-       savePicker = savePicker ?? _pickSaveLocation;
+       savePicker = savePicker ?? _pickSaveLocation,
+       _useAndroidFileSaver = savePicker == null;
 
   final ImageClipboardWriter clipboard;
   final ImageSavePicker savePicker;
+  final bool _useAndroidFileSaver;
 
   Future<void> copy(Uint8List bytes, {required String fileName}) =>
       clipboard.write(bytes, fileName: fileName);
@@ -108,6 +113,9 @@ class ArtworkImageExporter {
         ? 'jpg'
         : extension.toLowerCase();
     final mimeType = _mimeTypeForExtension(normalized);
+    if (Platform.isAndroid && _useAndroidFileSaver) {
+      return saveBytesOnAndroid(bytes, fileName: fileName, mimeType: mimeType);
+    }
     final path = await savePicker(
       fileName: fileName,
       mimeType: mimeType,

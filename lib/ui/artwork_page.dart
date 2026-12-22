@@ -83,6 +83,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
   int _pageIndex = 0;
   bool _originalQuality = true;
   final ScrollController _pagePreviewScrollController = ScrollController();
+  final MenuController _imageContextMenuController = MenuController();
   bool _isBookmarked = false;
   bool _isLiked = false;
   bool _bookmarkBusy = false;
@@ -525,7 +526,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
     }
   }
 
-  Future<void> _showImageContextMenu(Offset globalPosition) async {
+  void _showImageContextMenu(Offset globalPosition) {
     if (_imageBusy ||
         _detail == null ||
         _detail!.artwork.isUgoira ||
@@ -533,25 +534,85 @@ class _ArtworkPageState extends State<ArtworkPage> {
         _mediaError != null) {
       return;
     }
-    final overlay = Overlay.of(context).context.findRenderObject();
-    if (overlay is! RenderBox) return;
-    final picked = await showMenu<String>(
-      context: context,
-      position: RelativeRect.fromRect(
-        Rect.fromLTWH(globalPosition.dx, globalPosition.dy, 1, 1),
-        Offset.zero & overlay.size,
+    if (_imageContextMenuController.isOpen) {
+      _imageContextMenuController.close();
+    } else {
+      _imageContextMenuController.open(position: globalPosition);
+    }
+  }
+
+  Widget _imageContextMenuItem({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) => Padding(
+    padding: const EdgeInsets.all(4),
+    child: MenuItemButton(
+      onPressed: onPressed,
+      clipBehavior: Clip.antiAlias,
+      style: ButtonStyle(
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        minimumSize: const WidgetStatePropertyAll(Size(184, 44)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
       ),
-      items: [
+      child: SizedBox(
+        width: 184,
+        child: TrRow(
+          title: Row(
+            spacing: 9,
+            children: [
+              TrIcon(icon, size: 16),
+              TrText(label, autoContrast: false),
+            ],
+          ),
+          minHeight: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          borderRadius: BorderRadius.circular(10),
+          backgroundColor: Colors.transparent,
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildImageContextMenu() {
+    final ui = context.ui;
+    return MenuAnchor(
+      controller: _imageContextMenuController,
+      consumeOutsideTap: true,
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(ui.canvas),
+        shadowColor: const WidgetStatePropertyAll(Colors.black26),
+        elevation: const WidgetStatePropertyAll(4),
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(4)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            side: BorderSide(color: ui.line),
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      ),
+      menuChildren: [
         if (!_usesMobileSharing)
-          PopupMenuItem<String>(value: 'copy', child: TrText('复制图片')),
-        PopupMenuItem<String>(value: 'save', child: TrText('保存图片…')),
-        PopupMenuItem<String>(value: 'share', child: TrText('转发图片…')),
+          _imageContextMenuItem(
+            icon: LucideIcons.copy,
+            label: '复制图片',
+            onPressed: _copyCurrentImage,
+          ),
+        _imageContextMenuItem(
+          icon: LucideIcons.download,
+          label: '保存图片…',
+          onPressed: _saveCurrentImage,
+        ),
+        _imageContextMenuItem(
+          icon: LucideIcons.share2,
+          label: '转发图片…',
+          onPressed: _shareCurrentImage,
+        ),
       ],
+      builder: (context, controller, child) => const SizedBox.shrink(),
     );
-    if (!mounted || picked == null) return;
-    if (picked == 'copy') await _copyCurrentImage();
-    if (picked == 'save') await _saveCurrentImage();
-    if (picked == 'share') await _shareCurrentImage();
   }
 
   void _onPageZoomChanged(int index, bool zoomed) {
@@ -1106,6 +1167,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
       child: Stack(
         fit: StackFit.expand,
         children: [
+          _buildImageContextMenu(),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _toggleImageControls,

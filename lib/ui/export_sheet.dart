@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
+
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +11,7 @@ import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
 import '../core/formatters.dart';
 import '../core/pixiv_link.dart';
+import '../data/android_file_saver.dart';
 import '../data/models.dart';
 import '../data/pixiv_client.dart';
 import '../data/ugoira_codec.dart';
@@ -197,8 +201,12 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
   Future<String?> _pickAndSave(Uint8List bytes, String extension) async {
     final isGif = extension == 'gif';
     final mime = isGif ? 'image/gif' : 'image/webp';
+    final fileName = '$_baseName.$extension';
+    if (Platform.isAndroid) {
+      return saveBytesOnAndroid(bytes, fileName: fileName, mimeType: mime);
+    }
     final location = await getSaveLocation(
-      suggestedName: '$_baseName.$extension',
+      suggestedName: fileName,
       acceptedTypeGroups: [
         XTypeGroup(
           label: isGif ? 'GIF 动图' : 'WebP 动图',
@@ -212,11 +220,7 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
       confirmButtonText: '保存',
     );
     if (location == null) return null;
-    final file = XFile.fromData(
-      bytes,
-      mimeType: mime,
-      name: '$_baseName.$extension',
-    );
+    final file = XFile.fromData(bytes, mimeType: mime, name: fileName);
     await file.saveTo(location.path);
     return location.path;
   }
