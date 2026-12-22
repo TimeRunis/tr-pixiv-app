@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart'
     show
@@ -99,6 +101,14 @@ Future<void> _pumpApp(WidgetTester tester, AppController controller) async {
   await tester.pumpWidget(PixivApp(controller: controller));
   await tester.pump();
   await tester.pumpAndSettle();
+}
+
+Offset _imageMenuOrigin(WidgetTester tester) {
+  final panel = find.ancestor(
+    of: find.byType(MenuItemButton).first,
+    matching: find.byType(Material),
+  );
+  return tester.getTopLeft(panel.first);
 }
 
 void main() {
@@ -799,7 +809,7 @@ void main() {
     addTearDown(() {
       if (directory.existsSync()) directory.deleteSync(recursive: true);
     });
-    final savePath = '${directory.path}/saved.jpg';
+    final savePath = '${directory.path}/saved.png';
     String? savedName;
     String? savedExtension;
     final exporter = ArtworkImageExporter(
@@ -851,8 +861,8 @@ void main() {
     expect(find.textContaining('图片已保存：'), findsOneWidget);
     expect(File(savePath).existsSync(), isTrue);
     expect(File(savePath).readAsBytesSync(), bytes);
-    expect(savedExtension, 'jpg');
-    expect(savedName, endsWith('_p1.jpg'));
+    expect(savedExtension, 'png');
+    expect(savedName, endsWith('_p1.png'));
 
     final secondary = await tester.startGesture(
       center,
@@ -863,6 +873,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('复制图片'), findsOneWidget);
+    expect(_imageMenuOrigin(tester), offsetMoreOrLessEquals(center));
     await tester.tap(find.text('复制图片'));
     for (
       var i = 0;
@@ -877,9 +888,45 @@ void main() {
     expect(find.textContaining('图片已复制到剪贴板'), findsOneWidget);
     expect(writer.writes, hasLength(1));
     expect(writer.writes.single, bytes);
-    expect(writer.names.single, endsWith('_p1.jpg'));
+    expect(writer.names.single, endsWith('_p1.png'));
     expect(tester.takeException(), isNull);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('窄屏详情页滚动前后，图片菜单都在长按处打开', (tester) async {
+    _setSurface(tester, const Size(390, 700));
+    final controller = await _makeController(FakePixivApi());
+    await tester.pumpWidget(
+      AppScope(
+        controller: controller,
+        child: MaterialApp(
+          theme: trTheme(),
+          home: const ArtworkPage(artworkId: '1001'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final viewer = find.byType(PageView);
+    final point = tester.getTopLeft(viewer) + const Offset(90, 150);
+    await tester.longPressAt(point);
+    await tester.pumpAndSettle();
+    expect(_imageMenuOrigin(tester), offsetMoreOrLessEquals(point));
+    expect(find.text('复制图片'), findsNothing);
+
+    await tester.tapAt(point - const Offset(24, 24));
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuItemButton), findsNothing);
+    final before = tester.getTopLeft(viewer);
+    await tester.dragFrom(
+      tester.getBottomLeft(viewer) + const Offset(40, 50),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(viewer).dy, lessThan(before.dy));
+    final next = tester.getTopLeft(viewer) + const Offset(120, 230);
+    await tester.longPressAt(next);
+    await tester.pumpAndSettle();
+    expect(_imageMenuOrigin(tester), offsetMoreOrLessEquals(next));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('普通图片预览页可用鼠标拖动左右翻页', (tester) async {
     _setSurface(tester, const Size(1280, 960));
@@ -1341,70 +1388,144 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('动图导出面板在内存中生成 WebP 并调用剪贴板转发', (tester) async {
-    _setSurface(tester, const Size(960, 860));
-    final red = _solidPng(220, 50, 60);
-    final blue = _solidPng(40, 100, 220);
-    final package = UgoiraPackage(
-      artworkId: '1001',
-      frames: [
-        UgoiraFrame(bytes: red, delayMs: 120),
-        UgoiraFrame(bytes: blue, delayMs: 80),
-      ],
-      width: 12,
-      height: 8,
-    );
-    final webp = encodeUgoiraAnimation(
-      UgoiraEncodeRequest(
-        frames: [red, blue],
-        delaysMs: const [120, 80],
-        format: UgoiraOutputFormat.webp,
-        quality: 82,
-      ),
-    );
-    final clipboard = _FakeClipboardWriter();
-    final exporter = _FakeExporter(webp: webp, clipboard: clipboard);
+  testWidgets(
+    '动图导出共用设置，生成后操作按钮保持单行',
+    (tester) async {
+      final desktop = defaultTargetPlatform == TargetPlatform.windows;
+      final action = desktop ? '复制' : '转发';
+      _setSurface(tester, switch (defaultTargetPlatform) {
+        TargetPlatform.windows => const Size(960, 860),
+        TargetPlatform.android => const Size(320, 720),
+        _ => const Size(360, 720),
+      });
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      }
+      String? saveName;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/file_selector'),
+        (call) async {
+          if (call.method == 'getSavePath') {
+            saveName = call.arguments['suggestedName'] as String;
+          }
+          return null;
+        },
+      );
+      final red = _solidPng(220, 50, 60);
+      final blue = _solidPng(40, 100, 220);
+      final package = UgoiraPackage(
+        artworkId: '1001',
+        frames: [
+          UgoiraFrame(bytes: red, delayMs: 120),
+          UgoiraFrame(bytes: blue, delayMs: 80),
+        ],
+        width: 12,
+        height: 8,
+      );
+      final webp = encodeUgoiraAnimation(
+        UgoiraEncodeRequest(
+          frames: [red, blue],
+          delaysMs: const [120, 80],
+          format: UgoiraOutputFormat.webp,
+          quality: 82,
+        ),
+      );
+      final clipboard = _FakeClipboardWriter();
+      final exporter = _FakeExporter(webp: webp, clipboard: clipboard);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: trTheme(),
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: TrButton(
-                '打开导出面板',
-                onPressed: () => showUgoiraExportSheet(
-                  context,
-                  artwork: sampleArtwork(ugoira: true),
-                  package: package,
-                  exporter: exporter,
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: trTheme(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TrButton(
+                  '打开导出面板',
+                  onPressed: () => showUgoiraExportSheet(
+                    context,
+                    artwork: sampleArtwork(ugoira: true),
+                    package: package,
+                    exporter: exporter,
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.text('打开导出面板'));
-    await tester.pumpAndSettle();
-    expect(find.text('导出与转发动图'), findsOneWidget);
-    expect(find.text('2 帧'), findsOneWidget);
-    expect(find.text('动态 WebP'), findsOneWidget);
+      await tester.tap(find.text('打开导出面板'));
+      await tester.pumpAndSettle();
+      expect(find.text('导出动图'), findsOneWidget);
+      expect(find.text('2 帧'), findsOneWidget);
+      expect(find.text('WebP'), findsOneWidget);
 
-    await tester.tap(find.text('生成 WebP 并复制转发'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 20));
-    await tester.pump();
+      Future<void> selectOption(String current, String next) async {
+        await tester.tap(find.text(current));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(next));
+        await tester.pumpAndSettle();
+      }
 
-    expect(clipboard.fileName, '星海の少女_1001.webp');
-    expect(clipboard.bytes, webp);
-    expect(find.textContaining('已复制动态 WebP'), findsOneWidget);
-    expect(find.text('复制 WebP 转发'), findsOneWidget);
+      void expectSingleLine(String label) {
+        final text = tester.renderObject<RenderParagraph>(find.text(label));
+        final boxes = text.getBoxesForSelection(
+          TextSelection(baseOffset: 0, extentOffset: label.length),
+        );
+        expect(
+          boxes.map((box) => box.top).toSet(),
+          hasLength(1),
+          reason: label,
+        );
+      }
 
-    // 动图预览会持续播放，测试结束前换掉树以释放计时器和图片。
-    await tester.pumpWidget(const SizedBox());
-  });
+      await selectOption('100%', '50%');
+      await selectOption('原始帧率', '24 FPS');
+      expectSingleLine('生成并$action');
+      await tester.tap(find.text('生成并$action'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump();
+
+      expect(exporter.webpSettings, (0.5, 24));
+      expect(clipboard.fileName, '星海の少女_1001.webp');
+      expect(clipboard.bytes, webp);
+      expect(
+        find.textContaining('已复制'),
+        desktop ? findsOneWidget : findsNothing,
+      );
+      expectSingleLine(action);
+      expectSingleLine('保存');
+
+      await tester.tap(find.text('GIF'));
+      await tester.pumpAndSettle();
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('24 FPS'), findsOneWidget);
+      expectSingleLine('生成并保存');
+      await tester.tap(find.text('生成并保存'));
+      await tester.pumpAndSettle();
+      expect(exporter.gifSettings, (0.5, 24));
+      expect(saveName, '星海の少女_1001.gif');
+      expect(find.text('保存'), findsOneWidget);
+      await selectOption('24 FPS', '15 FPS');
+      expect(find.text('生成并保存'), findsOneWidget);
+      await tester.tap(find.text('WebP'));
+      await tester.pumpAndSettle();
+      expect(find.text('15 FPS'), findsOneWidget);
+      expect(find.text('生成并$action'), findsOneWidget);
+      expect(find.text('保存'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // 动图预览会持续播放，测试结束前换掉树以释放计时器和图片。
+      await tester.pumpWidget(const SizedBox());
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.windows,
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 }
 
 Uint8List _solidPng(int red, int green, int blue) {
@@ -1438,12 +1559,29 @@ class _FakeExporter extends UgoiraExporter {
   _FakeExporter({required this.webp, required super.clipboard});
 
   final Uint8List webp;
+  (double, int?)? webpSettings;
+  (double, int?)? gifSettings;
 
   @override
-  Future<Uint8List> encodeWebp(
+  Future<Uint8List> encodeWebpWithSettings(
     UgoiraPackage package, {
     int quality = 82,
-  }) async => webp;
+    double scale = 1,
+    int? frameRate,
+  }) async {
+    webpSettings = (scale, frameRate);
+    return webp;
+  }
+
+  @override
+  Future<Uint8List> encodeGif(
+    UgoiraPackage package, {
+    double scale = 1,
+    int? frameRate,
+  }) async {
+    gifSettings = (scale, frameRate);
+    return img.encodeGif(img.Image(width: 6, height: 4));
+  }
 }
 
 /// 不走真实文件 IO 的缓存替身，让 Widget 测试可以验证缓存管理界面。

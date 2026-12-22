@@ -6,7 +6,7 @@ on:
       release_tag:
         description: Existing GitHub Release tag to receive the IPA
         required: true
-        default: v1.0.0
+        default: v1.0.1
         type: string
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TimeRunis/tr-flutter-ui
-          ref: 79c87289fa98d41e5845b1018577ae2e441460f0
+          ref: 3302340d8e8be7c8b4c58ea66c6a409715b9a73e
           path: .ci/tr-flutter-ui
 
       - name: Link UI framework at the local package path

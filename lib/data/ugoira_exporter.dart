@@ -58,14 +58,21 @@ class SystemWebpClipboardWriter implements WebpClipboardWriter {
   }
 }
 
-/// 动图导出服务。所有结果只保存在内存里，只有用户主动保存时才写入文件。
+typedef _ExportKey = ({
+  String artworkId,
+  UgoiraOutputFormat format,
+  double scale,
+  int? frameRate,
+  int quality,
+});
+
+/// 按作品和输出参数缓存编码结果。
 class UgoiraExporter {
   UgoiraExporter({WebpClipboardWriter? clipboard})
     : clipboard = clipboard ?? const SystemWebpClipboardWriter();
 
   final WebpClipboardWriter clipboard;
-  final Map<String, Uint8List> _webpCache = {};
-  final Map<String, Uint8List> _gifCache = {};
+  final Map<_ExportKey, Uint8List> _cache = {};
 
   Future<Uint8List> encodeWebp(UgoiraPackage package, {int quality = 82}) =>
       encodeWebpWithSettings(package, quality: quality);
@@ -75,11 +82,40 @@ class UgoiraExporter {
     int quality = 82,
     double scale = 1,
     int? frameRate,
+  }) => _encode(
+    package,
+    UgoiraOutputFormat.webp,
+    quality: quality,
+    scale: scale,
+    frameRate: frameRate,
+  );
+
+  Future<Uint8List> encodeGif(
+    UgoiraPackage package, {
+    double scale = 1,
+    int? frameRate,
+  }) => _encode(
+    package,
+    UgoiraOutputFormat.gif,
+    scale: scale,
+    frameRate: frameRate,
+  );
+
+  Future<Uint8List> _encode(
+    UgoiraPackage package,
+    UgoiraOutputFormat format, {
+    int quality = 82,
+    required double scale,
+    required int? frameRate,
   }) async {
-    final scaleKey = scale.toStringAsFixed(2);
-    final key =
-        '${package.artworkId}:$quality:$scaleKey:${frameRate ?? 'source'}';
-    final cached = _webpCache[key];
+    final key = (
+      artworkId: package.artworkId,
+      format: format,
+      scale: scale,
+      frameRate: frameRate,
+      quality: quality,
+    );
+    final cached = _cache[key];
     if (cached != null) return cached;
     final request = UgoiraEncodeRequest(
       frames: package.frames
@@ -88,30 +124,13 @@ class UgoiraExporter {
       delaysMs: package.frames
           .map((frame) => frame.delayMs)
           .toList(growable: false),
-      format: UgoiraOutputFormat.webp,
+      format: format,
       quality: quality,
       scale: scale,
       frameRate: frameRate,
     );
     final bytes = await compute(encodeUgoiraAnimation, request);
-    _webpCache[key] = bytes;
-    return bytes;
-  }
-
-  Future<Uint8List> encodeGif(UgoiraPackage package) async {
-    final cached = _gifCache[package.artworkId];
-    if (cached != null) return cached;
-    final request = UgoiraEncodeRequest(
-      frames: package.frames
-          .map((frame) => frame.bytes)
-          .toList(growable: false),
-      delaysMs: package.frames
-          .map((frame) => frame.delayMs)
-          .toList(growable: false),
-      format: UgoiraOutputFormat.gif,
-    );
-    final bytes = await compute(encodeUgoiraAnimation, request);
-    _gifCache[package.artworkId] = bytes;
+    _cache[key] = bytes;
     return bytes;
   }
 
@@ -119,7 +138,6 @@ class UgoiraExporter {
       clipboard.write(bytes, fileName: fileName);
 
   void clearCache(String artworkId) {
-    _webpCache.removeWhere((key, _) => key.startsWith('$artworkId:'));
-    _gifCache.remove(artworkId);
+    _cache.removeWhere((key, _) => key.artworkId == artworkId);
   }
 }

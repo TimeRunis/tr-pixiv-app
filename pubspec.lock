@@ -784,7 +784,7 @@ packages:
       path: "../../projects/tr-flutter-ui"
       relative: true
     source: path
-    version: "0.1.1"
+    version: "0.1.2"
   tray_manager:
     dependency: transitive
     description:

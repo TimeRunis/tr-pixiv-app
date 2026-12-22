@@ -526,7 +526,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
     }
   }
 
-  void _showImageContextMenu(Offset globalPosition) {
+  void _showImageContextMenu(Offset localPosition) {
     if (_imageBusy ||
         _detail == null ||
         _detail!.artwork.isUgoira ||
@@ -534,11 +534,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
         _mediaError != null) {
       return;
     }
-    if (_imageContextMenuController.isOpen) {
-      _imageContextMenuController.close();
-    } else {
-      _imageContextMenuController.open(position: globalPosition);
-    }
+    _imageContextMenuController.open(position: localPosition);
   }
 
   Widget _imageContextMenuItem({
@@ -611,7 +607,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
           onPressed: _shareCurrentImage,
         ),
       ],
-      builder: (context, controller, child) => const SizedBox.shrink(),
+      child: const SizedBox.expand(),
     );
   }
 
@@ -1167,14 +1163,15 @@ class _ArtworkPageState extends State<ArtworkPage> {
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // 菜单锚点和手势层铺满同一个 Stack，共用画面内的局部坐标。
           _buildImageContextMenu(),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _toggleImageControls,
             onSecondaryTapDown: (details) =>
-                _showImageContextMenu(details.globalPosition),
+                _showImageContextMenu(details.localPosition),
             onLongPressStart: (details) =>
-                _showImageContextMenu(details.globalPosition),
+                _showImageContextMenu(details.localPosition),
             child: Listener(
               behavior: HitTestBehavior.opaque,
               onPointerDown: _onImagePointerDown,

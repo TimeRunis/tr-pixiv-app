@@ -285,7 +285,7 @@ class _AuthorPageState extends State<AuthorPage> {
           final minWidth = width < 640 ? 140.0 : 182.0;
           return NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
-            child: TrFastScrollView(
+            child: ArtworkScrollView(
               slivers: [
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(side, 24, side, 0),

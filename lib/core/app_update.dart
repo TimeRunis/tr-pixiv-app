@@ -11,8 +11,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 /// 与 pubspec.yaml 的 version 保持一致；自动 / 手动更新都以此为准。
-const appVersion = '1.0.0';
-const appBuildNumber = 3;
+const appVersion = '1.0.1';
+const appBuildNumber = 4;
 
 /// 更新只读取这个 GitHub 仓库的 Release，不再提供自定义更新源。
 const appUpdateRepository = 'TimeRunis/tr-pixiv-app';

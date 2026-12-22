@@ -168,7 +168,32 @@ void main() {
       final decoded = img.decodeImage(bytes);
       expect(decoded, isNotNull);
       expect(decoded!.numFrames, 2);
+      expect(decoded.frames.map((frame) => frame.frameDuration), [120, 80]);
     });
+
+    for (final format in UgoiraOutputFormat.values) {
+      test('${format.name} 缩放并转换帧率后保留总时长', () {
+        for (final fps in [15, 24, 30]) {
+          final bytes = encodeUgoiraAnimation(
+            UgoiraEncodeRequest(
+              frames: [red, blue],
+              delaysMs: const [600, 400],
+              format: format,
+              scale: 0.5,
+              frameRate: fps,
+            ),
+          );
+          final decoded = img.decodeImage(bytes)!;
+          expect((decoded.width, decoded.height), (6, 4));
+          expect(decoded.numFrames, fps);
+          final totalMs = decoded.frames.fold<int>(
+            0,
+            (sum, frame) => sum + frame.frameDuration,
+          );
+          expect(totalMs, 1000);
+        }
+      });
+    }
 
     test('帧数与时长不匹配会被拒绝', () {
       expect(
@@ -197,6 +222,26 @@ void main() {
     final gif = await exporter.encodeGif(package);
     expect(String.fromCharCodes(gif.sublist(0, 6)), 'GIF89a');
     expect(identical(await exporter.encodeGif(package), gif), isTrue);
+  });
+
+  test('GIF 按缩放和帧率分别缓存，清理后重新编码', () async {
+    final exporter = UgoiraExporter();
+    final package = decodeSample();
+    Future<Uint8List> smallGif() =>
+        exporter.encodeGif(package, scale: 0.5, frameRate: 30);
+    final small = await smallGif();
+    expect(await smallGif(), same(small));
+    final originalRate = await exporter.encodeGif(package, scale: 0.5);
+    final larger = await exporter.encodeGif(
+      package,
+      scale: 0.75,
+      frameRate: 30,
+    );
+    expect(img.decodeImage(small)!.numFrames, 6);
+    expect(img.decodeImage(originalRate)!.numFrames, 2);
+    expect(img.decodeImage(larger)!.width, 9);
+    exporter.clearCache(package.artworkId);
+    expect(await smallGif(), isNot(same(small)));
   });
 
   test('Session ID 规范化', () {

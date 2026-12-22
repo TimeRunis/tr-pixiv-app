@@ -122,7 +122,7 @@ class _RankingPageState extends State<RankingPage> {
           final side = math.max(width < 640 ? 16.0 : 28.0, (width - 1320) / 2);
           return NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
-            child: TrFastScrollView(
+            child: ArtworkScrollView(
               slivers: [
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(side, 18, side, 14),
@@ -293,7 +293,7 @@ class RecentArtworksPage extends StatelessWidget {
               ),
             );
           }
-          return TrFastScrollView(
+          return ArtworkScrollView(
             slivers: [
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(side, 18, side, 0),

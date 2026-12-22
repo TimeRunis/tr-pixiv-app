@@ -405,9 +405,10 @@ Uint8List encodeUgoiraAnimation(UgoiraEncodeRequest request) {
   }
 
   try {
+    final frames = _prepareFrames(decoded, request);
     return switch (request.format) {
-      UgoiraOutputFormat.webp => _encodeWebp(decoded, request),
-      UgoiraOutputFormat.gif => _encodeGif(decoded),
+      UgoiraOutputFormat.webp => _encodeWebp(frames, request),
+      UgoiraOutputFormat.gif => _encodeGif(frames),
     };
   } on UgoiraFormatException {
     rethrow;
@@ -416,7 +417,10 @@ Uint8List encodeUgoiraAnimation(UgoiraEncodeRequest request) {
   }
 }
 
-Uint8List _encodeWebp(List<img.Image> frames, UgoiraEncodeRequest request) {
+Iterable<img.Image> _prepareFrames(
+  List<img.Image> frames,
+  UgoiraEncodeRequest request,
+) {
   final scale = request.scale.clamp(0.25, 1.0);
   final width = math.max(1, (frames.first.width * scale).round());
   final height = math.max(1, (frames.first.height * scale).round());
@@ -431,14 +435,16 @@ Uint8List _encodeWebp(List<img.Image> frames, UgoiraEncodeRequest request) {
               interpolation: img.Interpolation.linear,
             )..frameDuration = frame.frameDuration,
         ];
-  final outputFrames = request.frameRate == null
+  return request.frameRate == null
       ? scaledFrames
       : _resampleFrames(scaledFrames, request.frameRate!);
-  final animation = img.Image.from(outputFrames.first, noAnimation: true);
-  animation.loopCount = 0;
-  animation.frameDuration = outputFrames.first.frameDuration;
-  for (var i = 1; i < outputFrames.length; i++) {
-    animation.addFrame(outputFrames[i]);
+}
+
+Uint8List _encodeWebp(Iterable<img.Image> frames, UgoiraEncodeRequest request) {
+  final iterator = frames.iterator..moveNext();
+  final animation = iterator.current..loopCount = 0;
+  while (iterator.moveNext()) {
+    animation.addFrame(iterator.current);
   }
   final encoder = img.WebPEncoder(
     lossless: request.lossless,
@@ -448,7 +454,10 @@ Uint8List _encodeWebp(List<img.Image> frames, UgoiraEncodeRequest request) {
   return encoder.encode(animation);
 }
 
-List<img.Image> _resampleFrames(List<img.Image> frames, int frameRate) {
+Iterable<img.Image> _resampleFrames(
+  List<img.Image> frames,
+  int frameRate,
+) sync* {
   final totalDurationMs = frames.fold<int>(
     0,
     (total, frame) => total + frame.frameDuration,
@@ -458,7 +467,6 @@ List<img.Image> _resampleFrames(List<img.Image> frames, int frameRate) {
     throw const UgoiraFormatException('当前帧率会生成超过 600 帧，请选择较低帧率。');
   }
   final count = outputCount.clamp(1, 600);
-  final frameDuration = (totalDurationMs / count).round().clamp(10, 60000);
   final sourceEnds = <int>[];
   var elapsed = 0;
   for (final frame in frames) {
@@ -466,33 +474,37 @@ List<img.Image> _resampleFrames(List<img.Image> frames, int frameRate) {
     sourceEnds.add(elapsed);
   }
 
-  final output = <img.Image>[];
   var sourceIndex = 0;
+  var previousEndMs = 0;
   for (var index = 0; index < count; index++) {
     final sampleTime = (index * totalDurationMs / count).floor();
     while (sourceIndex < sourceEnds.length - 1 &&
         sampleTime >= sourceEnds[sourceIndex]) {
       sourceIndex++;
     }
-    output.add(
-      img.Image.from(frames[sourceIndex], noAnimation: true)
-        ..frameDuration = frameDuration,
-    );
+    // 按帧结束时间取整，避免 24 / 30 FPS 的舍入误差逐帧累积。
+    final endMs = ((index + 1) * totalDurationMs / count).round();
+    yield img.Image.from(frames[sourceIndex], noAnimation: true)
+      ..frameDuration = endMs - previousEndMs;
+    previousEndMs = endMs;
   }
-  return output;
 }
 
-Uint8List _encodeGif(List<img.Image> frames) {
+Uint8List _encodeGif(Iterable<img.Image> frames) {
   final encoder = img.GifEncoder(
     repeat: 0,
     numColors: 256,
     quantizerType: img.QuantizerType.octree,
     dither: img.DitherKernel.none,
   );
+  // GIF 以 10 ms 为单位，按累计时长取整。保留原有的 20 ms 最短帧时长。
+  var elapsedMs = 0;
+  var writtenCs = 0;
   for (final frame in frames) {
-    // GIF 的帧时长单位是 1/100 秒；浏览器通常把小于 2cs 的帧按 10cs 处理。
-    final centiseconds = (frame.frameDuration / 10).round().clamp(2, 6000);
-    encoder.addFrame(frame, duration: centiseconds);
+    elapsedMs += frame.frameDuration.clamp(20, 60000);
+    final endCs = (elapsedMs / 10).round();
+    encoder.addFrame(frame, duration: endCs - writtenCs);
+    writtenCs = endCs;
   }
   final bytes = encoder.finish();
   if (bytes == null || bytes.isEmpty) {

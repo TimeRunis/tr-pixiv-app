@@ -120,7 +120,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
       final side = math.max(baseSide, (width - 1320) / 2);
       return NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: TrFastScrollView(
+        child: ArtworkScrollView(
           slivers: [
             SliverPadding(
               padding: EdgeInsets.fromLTRB(side, 12, side, 0),
