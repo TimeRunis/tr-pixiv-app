@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -382,7 +384,10 @@ class AppController extends ChangeNotifier {
           _extractedUpdatePath = null;
         }
       }
-      if (result.hasUpdate && result.info != null && _autoDownloadUpdates) {
+      if (result.hasUpdate &&
+          result.info?.downloadUrl.isNotEmpty == true &&
+          _autoDownloadUpdates &&
+          defaultTargetPlatform == TargetPlatform.windows) {
         unawaited(downloadUpdate());
       }
     } on AppUpdateException catch (error) {
@@ -403,7 +408,11 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> downloadUpdate() async {
-    if (_updateDownloading || _updateExtracting) return;
+    if (defaultTargetPlatform != TargetPlatform.windows ||
+        _updateDownloading ||
+        _updateExtracting) {
+      return;
+    }
     final info = _updateResult?.info;
     if (info == null || _updateResult?.hasUpdate != true) return;
     _updateDownloading = true;
@@ -453,7 +462,8 @@ class AppController extends ChangeNotifier {
     try {
       return await checkForAppUpdate(
         client: client,
-        currentVersion: appVersion,
+        currentVersion: await readInstalledAppVersion(),
+        releasePageOnly: defaultTargetPlatform != TargetPlatform.windows,
       );
     } finally {
       client.close();

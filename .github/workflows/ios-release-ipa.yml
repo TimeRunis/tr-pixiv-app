@@ -1,0 +1,75 @@
+name: Build and publish unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub Release tag to receive the IPA
+        required: true
+        default: v1.0.0
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Check out UI framework
+        uses: actions/checkout@v4
+        with:
+          repository: TimeRunis/tr-flutter-ui
+          ref: 79c87289fa98d41e5845b1018577ae2e441460f0
+          path: .ci/tr-flutter-ui
+
+      - name: Link UI framework at the local package path
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/../../projects"
+          ln -s "$GITHUB_WORKSPACE/.ci/tr-flutter-ui" "$GITHUB_WORKSPACE/../../projects/tr-flutter-ui"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Build iOS app without signing
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        id: package
+        shell: bash
+        run: |
+          VERSION="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -n 1)"
+          IPA_PATH="build/ios/ipa/TR-Pixiv-${VERSION}-ios-unsigned.ipa"
+          mkdir -p build/ios/ipa/Payload
+          ditto build/ios/iphoneos/Runner.app build/ios/ipa/Payload/Runner.app
+          (cd build/ios/ipa && zip -qry "${IPA_PATH##*/}" Payload)
+          test -f "$IPA_PATH"
+          unzip -l "$IPA_PATH" | grep -q 'Payload/Runner.app/Info.plist'
+          echo "ipa_path=$IPA_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Save IPA build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TR-Pixiv-${{ inputs.release_tag }}-ios-unsigned
+          path: ${{ steps.package.outputs.ipa_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Add IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          IPA_PATH: ${{ steps.package.outputs.ipa_path }}
+        run: gh release upload "$RELEASE_TAG" "$IPA_PATH" --clobber --repo "$GITHUB_REPOSITORY"

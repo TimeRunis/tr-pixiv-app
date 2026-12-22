@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -1321,6 +1323,7 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
   Widget build(BuildContext context) {
     final ui = context.ui;
     final controller = widget.controller;
+    final isWindows = defaultTargetPlatform == TargetPlatform.windows;
     final result = controller.updateResult;
     final info = result?.info;
     final checking = controller.updateChecking;
@@ -1339,21 +1342,23 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TrMenuRow(
-            '自动下载更新',
-            leading: const Icon(LucideIcons.download, size: 18),
-            subtitle: TrText(
-              '发现新版本后自动下载并解压更新包；完成后仍需你手动退出应用并替换文件。',
-              style: ui.caption,
+          if (isWindows) ...[
+            TrMenuRow(
+              '自动下载更新',
+              leading: const Icon(LucideIcons.download, size: 18),
+              subtitle: TrText(
+                '发现新版本后自动下载并解压更新包；完成后仍需你手动退出应用并替换文件。',
+                style: ui.caption,
+              ),
+              trailing: Switch(
+                value: controller.autoDownloadUpdates,
+                onChanged: controller.setAutoDownloadUpdates,
+                activeTrackColor: context.accent,
+                activeThumbColor: readableOn(context.accent),
+              ),
             ),
-            trailing: Switch(
-              value: controller.autoDownloadUpdates,
-              onChanged: controller.setAutoDownloadUpdates,
-              activeTrackColor: context.accent,
-              activeThumbColor: readableOn(context.accent),
-            ),
-          ),
-          const TrDivider(),
+            const TrDivider(),
+          ],
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),
             child: Column(
@@ -1541,7 +1546,7 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
                 ),
                 const SizedBox(height: 4),
                 TrText(
-                  '只从此 GitHub 仓库的 Release 获取更新，自动选择 Windows ZIP 资产；不再提供自定义更新源。检查与下载使用当前代理。',
+                  '更新版本来自此 GitHub Release。Windows 可下载 ZIP 更新包，iOS 和 Android 从发布页查看安装包。检查与下载使用当前代理。',
                   style: ui.caption.copyWith(height: 1.5),
                 ),
                 const SizedBox(height: 8),

@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -22,6 +23,19 @@ const appUpdateApiUrl =
 
 const maxUpdateDownloadBytes = 512 * 1024 * 1024;
 const maxExtractedUpdateBytes = 1024 * 1024 * 1024;
+
+/// Read the installed package version and fall back to the app's declared version.
+Future<String> readInstalledAppVersion() async {
+  try {
+    final version = normalizeAppVersion(
+      (await PackageInfo.fromPlatform()).version,
+    );
+    if (RegExp(r'^\d+(\.\d+)*$').hasMatch(version)) return version;
+  } catch (_) {
+    // Some platform launch contexts do not expose package metadata.
+  }
+  return appVersion;
+}
 
 enum UpdateCheckFrequency {
   everyLaunch('每次启动', null),
@@ -125,7 +139,10 @@ int compareAppVersions(String a, String b) {
 }
 
 /// 解析 GitHub「获取最新 Release」API 的响应，选取 Windows ZIP 资产。
-AppUpdateInfo parseGithubReleaseInfo(Map<String, dynamic> json) {
+AppUpdateInfo parseGithubReleaseInfo(
+  Map<String, dynamic> json, {
+  bool releasePageOnly = false,
+}) {
   final tag = _nonEmpty(json['tag_name'] ?? json['tagName']);
   if (tag == null) {
     throw const AppUpdateException('GitHub Release 缺少版本标签。');
@@ -133,6 +150,17 @@ AppUpdateInfo parseGithubReleaseInfo(Map<String, dynamic> json) {
   final version = normalizeAppVersion(tag);
   if (!RegExp(r'^\d+(\.\d+)*$').hasMatch(version)) {
     throw const AppUpdateException('GitHub Release 的版本标签格式无法识别。');
+  }
+  final releaseUrl =
+      _nonEmpty(json['html_url']) ??
+      '$appUpdateRepositoryUrl/releases/tag/$tag';
+  if (releasePageOnly) {
+    return AppUpdateInfo(
+      version: version,
+      downloadUrl: '',
+      releaseUrl: releaseUrl,
+      notes: _nonEmpty(json['body']) ?? '',
+    );
   }
   final assets = json['assets'];
   Map<String, dynamic>? chosen;
@@ -171,9 +199,7 @@ AppUpdateInfo parseGithubReleaseInfo(Map<String, dynamic> json) {
   return AppUpdateInfo(
     version: version,
     downloadUrl: downloadUrl,
-    releaseUrl:
-        _nonEmpty(json['html_url']) ??
-        '$appUpdateRepositoryUrl/releases/tag/$tag',
+    releaseUrl: releaseUrl,
     notes: _nonEmpty(json['body']) ?? '',
     sha256: checksum,
     fileName: _nonEmpty(chosen['name']),
@@ -184,6 +210,7 @@ AppUpdateInfo parseGithubReleaseInfo(Map<String, dynamic> json) {
 Future<AppUpdateCheckResult> checkForAppUpdate({
   required http.Client client,
   String currentVersion = appVersion,
+  bool releasePageOnly = false,
   Duration timeout = const Duration(seconds: 15),
 }) async {
   http.Response response;
@@ -238,7 +265,7 @@ Future<AppUpdateCheckResult> checkForAppUpdate({
       hasUpdate: false,
     );
   }
-  final info = parseGithubReleaseInfo(data);
+  final info = parseGithubReleaseInfo(data, releasePageOnly: releasePageOnly);
   return AppUpdateCheckResult(
     currentVersion: normalizeAppVersion(currentVersion),
     latestVersion: latestVersion,
