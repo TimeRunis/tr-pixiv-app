@@ -61,6 +61,8 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
       _usesMobileSharing ? '转发动态 WebP…' : '复制 WebP 转发';
 
   int _tab = 0;
+  double _webpScale = 1;
+  int _webpFrameRate = 0;
   Uint8List? _webpBytes;
   Uint8List? _gifBytes;
   bool _busy = false;
@@ -119,7 +121,12 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
     '正在内存中合成动态 WebP…',
     () async {
       final bytes =
-          _webpBytes ?? await widget.exporter.encodeWebp(widget.package);
+          _webpBytes ??
+          await widget.exporter.encodeWebpWithSettings(
+            widget.package,
+            scale: _webpScale,
+            frameRate: _webpFrameRate == 0 ? null : _webpFrameRate,
+          );
       if (!mounted) return null;
       if (_webpBytes == null) setState(() => _webpBytes = bytes);
       setState(() => _busyLabel = _usesMobileSharing ? '正在准备转发…' : '正在写入剪贴板…');
@@ -150,6 +157,26 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
     final path = await _pickAndSave(bytes, 'webp');
     return path == null ? null : 'WebP 已保存：$path';
   });
+
+  void _changeWebpScale(double value) {
+    if (_webpScale == value) return;
+    setState(() {
+      _webpScale = value;
+      _webpBytes = null;
+      _error = null;
+      _status = null;
+    });
+  }
+
+  void _changeWebpFrameRate(int value) {
+    if (_webpFrameRate == value) return;
+    setState(() {
+      _webpFrameRate = value;
+      _webpBytes = null;
+      _error = null;
+      _status = null;
+    });
+  }
 
   Future<void> _makeGifAndSave() => _runBusy(
     'gif',
@@ -336,11 +363,59 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
               : '把全部帧合成为循环播放的动态 WebP，复制后可直接粘贴或作为附件发送。',
           style: ui.caption.copyWith(fontSize: 13, height: 1.6),
         ),
+        const SizedBox(height: 12),
+        TrCard(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TrText('缩放尺寸', style: ui.caption),
+                    const SizedBox(height: 5),
+                    TrSelect<double>(
+                      options: {0.5: '50%', 0.75: '75%', 1: '100%'},
+                      value: _webpScale,
+                      onChanged: _busy ? null : _changeWebpScale,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TrText('输出帧率', style: ui.caption),
+                    const SizedBox(height: 5),
+                    TrSelect<int>(
+                      options: const {
+                        0: '原始帧率',
+                        15: '15 FPS',
+                        24: '24 FPS',
+                        30: '30 FPS',
+                      },
+                      value: _webpFrameRate,
+                      onChanged: _busy ? null : _changeWebpFrameRate,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
         if (bytes != null) ...[
           const SizedBox(height: 14),
           _BytesPreview(bytes: bytes, label: '动态 WebP 预览'),
           const SizedBox(height: 8),
-          TrText('已生成 ${formatBytes(bytes.length)} · 循环播放', style: ui.caption),
+          TrText(
+            '已生成 ${formatBytes(bytes.length)} · '
+            '${(_webpScale * 100).round()}% · '
+            '${_webpFrameRate == 0 ? '原始帧率' : '$_webpFrameRate FPS'} · 循环播放',
+            style: ui.caption,
+          ),
           const SizedBox(height: 12),
           Row(
             children: [

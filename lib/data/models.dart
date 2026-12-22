@@ -330,6 +330,48 @@ class ArtworkFeed {
     );
   }
 
+  /// 解析 pixiv 的推荐作品接口。
+  static ArtworkFeed fromRecommendedJson(Map<String, dynamic> json) {
+    final body = _map(json['body']);
+    final rawThumbnails = _map(body['thumbnails'])['illust'];
+    final artworksById = <String, Artwork>{};
+    final thumbnailOrder = <String>[];
+    final rawArtworkItems = rawThumbnails is List
+        ? rawThumbnails
+        : rawThumbnails is Map
+        ? rawThumbnails.values.toList()
+        : const <Object?>[];
+    for (final raw in rawArtworkItems) {
+      if (raw is! Map) continue;
+      final artwork = Artwork.fromJson(Map<String, dynamic>.from(raw));
+      if (artwork.id.isEmpty || artworksById.containsKey(artwork.id)) continue;
+      artworksById[artwork.id] = artwork;
+      thumbnailOrder.add(artwork.id);
+    }
+
+    final items = <Artwork>[];
+    final seen = <String>{};
+    final rawRecommendations = body['recommendedIllusts'];
+    if (rawRecommendations is List) {
+      for (final raw in rawRecommendations) {
+        if (raw is! Map) continue;
+        final id = _text(raw['illustId'] ?? raw['id']);
+        final artwork = artworksById[id];
+        if (artwork != null && seen.add(id)) items.add(artwork);
+      }
+    }
+    for (final id in thumbnailOrder) {
+      final artwork = artworksById[id]!;
+      if (seen.add(id)) items.add(artwork);
+    }
+
+    return ArtworkFeed(
+      items: List.unmodifiable(items),
+      total: null,
+      hasMore: false,
+    );
+  }
+
   /// 解析「关注的新作」接口。
   ///
   /// 网页端返回 `body.page.ids`、`body.page.isLastPage` 和

@@ -9,10 +9,12 @@ class AppWindowChrome extends StatelessWidget {
     super.key,
     required this.section,
     required this.child,
+    this.onBack,
   });
 
   final String section;
   final Widget child;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +28,7 @@ class AppWindowChrome extends StatelessWidget {
         child: ClipRect(
           child: Column(
             children: [
-              _WindowTitleBar(section: section),
+              _WindowTitleBar(section: section, onBack: onBack),
               Expanded(child: child),
             ],
           ),
@@ -37,9 +39,10 @@ class AppWindowChrome extends StatelessWidget {
 }
 
 class _WindowTitleBar extends StatefulWidget {
-  const _WindowTitleBar({required this.section});
+  const _WindowTitleBar({required this.section, this.onBack});
 
   final String section;
+  final VoidCallback? onBack;
 
   @override
   State<_WindowTitleBar> createState() => _WindowTitleBarState();
@@ -124,6 +127,12 @@ class _WindowTitleBarState extends State<_WindowTitleBar> {
       ),
       child: Row(
         children: [
+          if (widget.onBack != null)
+            _CaptionButton(
+              icon: LucideIcons.arrowLeft,
+              tooltip: '返回',
+              onTap: widget.onBack!,
+            ),
           Expanded(
             child: DragToMoveArea(
               window: _window,

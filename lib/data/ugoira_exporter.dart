@@ -67,11 +67,18 @@ class UgoiraExporter {
   final Map<String, Uint8List> _webpCache = {};
   final Map<String, Uint8List> _gifCache = {};
 
-  Future<Uint8List> encodeWebp(
+  Future<Uint8List> encodeWebp(UgoiraPackage package, {int quality = 82}) =>
+      encodeWebpWithSettings(package, quality: quality);
+
+  Future<Uint8List> encodeWebpWithSettings(
     UgoiraPackage package, {
     int quality = 82,
+    double scale = 1,
+    int? frameRate,
   }) async {
-    final key = '${package.artworkId}:$quality';
+    final scaleKey = scale.toStringAsFixed(2);
+    final key =
+        '${package.artworkId}:$quality:$scaleKey:${frameRate ?? 'source'}';
     final cached = _webpCache[key];
     if (cached != null) return cached;
     final request = UgoiraEncodeRequest(
@@ -83,6 +90,8 @@ class UgoiraExporter {
           .toList(growable: false),
       format: UgoiraOutputFormat.webp,
       quality: quality,
+      scale: scale,
+      frameRate: frameRate,
     );
     final bytes = await compute(encodeUgoiraAnimation, request);
     _webpCache[key] = bytes;

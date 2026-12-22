@@ -59,7 +59,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   Widget _pageFor(int index, {required bool active}) => switch (index) {
-    0 => DiscoverPage(active: active, onOpenSearch: () => _select(2)),
+    0 => DiscoverPage(active: active),
     1 => FollowingPage(active: active, onOpenSettings: () => _select(3)),
     2 => const SearchPage(),
     3 => const SettingsPage(),
@@ -106,23 +106,8 @@ class _AppShellState extends State<AppShell> {
       );
     } else {
       body = Scaffold(
-        appBar: TrAppBar(
-          _destinations[_index].label,
-          actions: [
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: TrToolButton(
-                controller.signedIn
-                    ? LucideIcons.circleUserRound
-                    : LucideIcons.logIn,
-                controller.signedIn ? '账号与设置' : '登录 pixiv',
-                () => _select(3),
-              ),
-            ),
-          ],
-        ),
         body: SafeArea(
-          top: false,
+          top: true,
           child: TrFloatingFilters(
             _filterTabs,
             _index,

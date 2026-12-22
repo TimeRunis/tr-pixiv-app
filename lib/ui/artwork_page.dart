@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart'
     show
+        GestureBinding,
         PointerCancelEvent,
         PointerDownEvent,
         PointerMoveEvent,
@@ -30,6 +31,7 @@ import 'export_sheet.dart';
 import 'login_sheet.dart';
 import 'search_page.dart';
 import 'widgets.dart';
+import 'window_chrome.dart';
 
 const _viewerBackground = Color(0xff0f1115);
 const _darkPillColor = Color(0xd916191e);
@@ -80,10 +82,15 @@ class _ArtworkPageState extends State<ArtworkPage> {
 
   int _pageIndex = 0;
   bool _originalQuality = true;
+  final ScrollController _pagePreviewScrollController = ScrollController();
   bool _isBookmarked = false;
   bool _isLiked = false;
   bool _bookmarkBusy = false;
   bool _likeBusy = false;
+  UserProfile? _authorProfile;
+  bool _authorProfileLoading = false;
+  bool _authorFollowBusy = false;
+  String? _authorProfileError;
   String? _bookmarkId;
   int _bookmarkCount = 0;
   int _likeCount = 0;
@@ -106,6 +113,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
   void dispose() {
     _frameTimer?.cancel();
     _pageController.dispose();
+    _pagePreviewScrollController.dispose();
     super.dispose();
   }
 
@@ -120,6 +128,10 @@ class _ArtworkPageState extends State<ArtworkPage> {
         _detail = null;
         _isBookmarked = false;
         _isLiked = false;
+        _authorProfile = null;
+        _authorProfileLoading = false;
+        _authorFollowBusy = false;
+        _authorProfileError = null;
         _bookmarkId = null;
         _bookmarkCount = 0;
         _likeCount = 0;
@@ -160,6 +172,9 @@ class _ArtworkPageState extends State<ArtworkPage> {
         _loading = false;
       });
       unawaited(controller.addRecent(detail.artwork));
+      if (detail.artwork.authorId.isNotEmpty) {
+        unawaited(_loadAuthorProfile(detail.artwork.authorId));
+      }
       await _loadMedia(detail);
     } catch (error) {
       if (!mounted) return;
@@ -641,16 +656,19 @@ class _ArtworkPageState extends State<ArtworkPage> {
     if (event.pointer == _imageDragPointer) _cancelImagePageDrag();
   }
 
-  void _onImagePointerSignal(PointerSignalEvent event) {
+  void _onPagePreviewPointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent ||
-        _zoomedPageIndex != null ||
-        _pages.length < 2) {
+        event.scrollDelta.dy.abs() <= event.scrollDelta.dx.abs() ||
+        !_pagePreviewScrollController.hasClients) {
       return;
     }
-    final dx = event.scrollDelta.dx;
-    if (dx.abs() < 8) return;
-    final target = (_pageIndex + (dx > 0 ? 1 : -1)).clamp(0, _pages.length - 1);
-    if (target != _pageIndex) _goToPage(target);
+    final position = _pagePreviewScrollController.position;
+    final target = (position.pixels + event.scrollDelta.dy)
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
+        .toDouble();
+    if (target != position.pixels) {
+      _pagePreviewScrollController.jumpTo(target);
+    }
   }
 
   void _cycleSpeed() {
@@ -716,6 +734,32 @@ class _ArtworkPageState extends State<ArtworkPage> {
     }
   }
 
+  Future<void> _loadAuthorProfile(String authorId) async {
+    if (authorId.isEmpty) return;
+    if (mounted) {
+      setState(() {
+        _authorProfileLoading = true;
+        _authorProfileError = null;
+      });
+    }
+    try {
+      final profile = await AppScope.read(context).api
+          .fetchUserProfile(authorId);
+      if (!mounted || _detail?.artwork.authorId != authorId) return;
+      setState(() {
+        _authorProfile = profile;
+        _authorProfileLoading = false;
+        _authorProfileError = null;
+      });
+    } catch (error) {
+      if (!mounted || _detail?.artwork.authorId != authorId) return;
+      setState(() {
+        _authorProfileLoading = false;
+        _authorProfileError = errorMessage(error);
+      });
+    }
+  }
+
   Future<void> _openPixiv() async {
     try {
       final ok = await launchUrl(
@@ -725,6 +769,67 @@ class _ArtworkPageState extends State<ArtworkPage> {
       if (!ok && mounted) showTrToast(context, '无法打开系统浏览器。');
     } catch (_) {
       if (mounted) showTrToast(context, '无法打开系统浏览器。');
+    }
+  }
+
+  Future<void> _toggleAuthorFollow(String authorId) async {
+    if (_authorFollowBusy || authorId.isEmpty) return;
+    final controller = AppScope.read(context);
+    var profile = _authorProfile;
+    if (profile == null) {
+      await _loadAuthorProfile(authorId);
+      profile = _authorProfile;
+      if (!mounted) return;
+      if (profile == null) {
+        showTrToast(context, _authorProfileError ?? '暂时无法读取画师关注状态。');
+        return;
+      }
+    }
+
+    if (!controller.signedIn) {
+      final loggedIn = await showPixivLoginDialog(context);
+      if (!loggedIn || !mounted) return;
+      await _loadAuthorProfile(authorId);
+      if (mounted) showTrToast(context, '已登录 pixiv，请再点一次关注。');
+      return;
+    }
+
+    if (profile.isBlocking) {
+      showTrToast(context, '已屏蔽该画师，无法关注。');
+      return;
+    }
+    if (profile.isFollowed) {
+      final confirmed = await showTrConfirm(
+        context,
+        '取消关注 ${profile.displayName}？',
+        '取消关注后，这位画师的新作将不再出现在你的关注页。',
+        '取消关注',
+      );
+      if (!confirmed || !mounted) return;
+    }
+
+    setState(() => _authorFollowBusy = true);
+    try {
+      if (profile.isFollowed) {
+        await controller.unfollowUser(authorId);
+      } else {
+        await controller.followUser(authorId);
+      }
+      if (!mounted) return;
+      final isFollowed = !profile.isFollowed;
+      setState(() {
+        _authorProfile = profile!.copyWith(isFollowed: isFollowed);
+      });
+      showTrToast(
+        context,
+        isFollowed
+            ? '已关注 ${profile.displayName}。'
+            : '已取消关注 ${profile.displayName}。',
+      );
+    } catch (error) {
+      if (mounted) showTrToast(context, errorMessage(error));
+    } finally {
+      if (mounted) setState(() => _authorFollowBusy = false);
     }
   }
 
@@ -848,26 +953,19 @@ class _ArtworkPageState extends State<ArtworkPage> {
     final detail = _detail;
     final title =
         detail?.artwork.displayTitle ?? widget.preview?.displayTitle ?? '作品详情';
-    return Scaffold(
+    final isWindows = defaultTargetPlatform == TargetPlatform.windows;
+    final page = Scaffold(
       backgroundColor: ui.canvas,
-      appBar: TrAppBar(
-        title,
-        leading: TrToolButton(
-          LucideIcons.arrowLeft,
-          '返回',
-          () => Navigator.of(context).pop(),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: TrToolButton(
-              LucideIcons.externalLink,
-              '在 pixiv 查看原页',
-              _openPixiv,
+      appBar: isWindows
+          ? null
+          : TrAppBar(
+              title,
+              leading: TrToolButton(
+                LucideIcons.arrowLeft,
+                '返回',
+                () => Navigator.of(context).pop(),
+              ),
             ),
-          ),
-        ],
-      ),
       body: _error != null && detail == null
           ? TrEmptyView(
               '无法打开这个作品',
@@ -917,6 +1015,12 @@ class _ArtworkPageState extends State<ArtworkPage> {
                 );
               },
             ),
+    );
+    if (!isWindows) return page;
+    return AppWindowChrome(
+      section: title,
+      onBack: () => Navigator.of(context).pop(),
+      child: page,
     );
   }
 
@@ -1015,7 +1119,6 @@ class _ArtworkPageState extends State<ArtworkPage> {
               onPointerMove: _onImagePointerMove,
               onPointerUp: _onImagePointerUp,
               onPointerCancel: _onImagePointerCancel,
-              onPointerSignal: _onImagePointerSignal,
               child: PageView.builder(
                 controller: _pageController,
                 itemCount: _pages.length,
@@ -1356,73 +1459,129 @@ class _ArtworkPageState extends State<ArtworkPage> {
           ],
         ),
         const SizedBox(height: 9),
-        SizedBox(
-          height: 82,
-          child: ListView.separated(
-            key: const ValueKey('artwork-page-previews'),
-            scrollDirection: Axis.horizontal,
-            itemCount: _pages.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final page = _pages[index];
-              final selected = index == _pageIndex;
-              return Semantics(
-                button: true,
-                selected: selected,
-                label: '第 ${index + 1} 页预览',
-                child: GestureDetector(
-                  key: ValueKey('artwork-page-preview-$index'),
-                  onTap: () => _goToPage(index),
-                  child: AnimatedContainer(
-                    duration: context.feedbackTime,
-                    width: 62,
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      color: selected ? context.accent : ui.soft,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: selected ? context.accent : ui.line,
-                        width: selected ? 2 : 1,
-                      ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(7),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          PixivNetworkImage(page.thumbnail, fit: BoxFit.cover),
-                          Align(
-                            alignment: Alignment.bottomRight,
-                            child: Container(
-                              margin: const EdgeInsets.all(3),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 1,
+        Listener(
+          onPointerSignal: _onPagePreviewPointerSignal,
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(
+              dragDevices: {
+                ...ScrollConfiguration.of(context).dragDevices,
+                PointerDeviceKind.mouse,
+              },
+            ),
+            child: SizedBox(
+              height: 82,
+              child: ListView.separated(
+                key: const ValueKey('artwork-page-previews'),
+                controller: _pagePreviewScrollController,
+                scrollDirection: Axis.horizontal,
+                itemCount: _pages.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final page = _pages[index];
+                  final selected = index == _pageIndex;
+                  return Semantics(
+                    button: true,
+                    selected: selected,
+                    label: '第 ${index + 1} 页预览',
+                    child: GestureDetector(
+                      key: ValueKey('artwork-page-preview-$index'),
+                      onTap: () => _goToPage(index),
+                      child: AnimatedContainer(
+                        duration: context.feedbackTime,
+                        width: 62,
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          color: selected ? context.accent : ui.soft,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: selected ? context.accent : ui.line,
+                            width: selected ? 2 : 1,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(7),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              PixivNetworkImage(
+                                page.thumbnail,
+                                fit: BoxFit.cover,
                               ),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.68),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: TrText(
-                                '${index + 1}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
+                              Align(
+                                alignment: Alignment.bottomRight,
+                                child: Container(
+                                  margin: const EdgeInsets.all(3),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.68),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: TrText(
+                                    '${index + 1}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            },
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildAuthorFollowButton(String authorId) {
+    if (_authorProfileLoading) {
+      return const SizedBox(
+        width: 74,
+        height: 36,
+        child: Center(child: TrBusy(size: 16)),
+      );
+    }
+    final profile = _authorProfile;
+    if (profile == null) {
+      return TrButton(
+        '重试',
+        style: TrButtonStyle.secondary,
+        icon: LucideIcons.refreshCw,
+        loading: _authorFollowBusy,
+        onPressed: _authorFollowBusy
+            ? null
+            : () => _loadAuthorProfile(authorId),
+      );
+    }
+    final signedIn = AppScope.read(context).signedIn;
+    final isFollowed = profile.isFollowed;
+    return TrButton(
+      !signedIn
+          ? '登录后关注'
+          : isFollowed
+          ? '已关注'
+          : '关注',
+      style: isFollowed ? TrButtonStyle.secondary : TrButtonStyle.primary,
+      icon: !signedIn
+          ? LucideIcons.logIn
+          : isFollowed
+          ? LucideIcons.userCheck
+          : LucideIcons.userPlus,
+      loading: _authorFollowBusy,
+      onPressed: _authorFollowBusy || profile.isBlocking
+          ? null
+          : () => _toggleAuthorFollow(authorId),
     );
   }
 
@@ -1441,63 +1600,74 @@ class _ArtworkPageState extends State<ArtworkPage> {
             _buildPagePreviewStrip(context),
             const SizedBox(height: 20),
           ],
-          InkWell(
-            key: const ValueKey('artwork-author-link'),
-            borderRadius: BorderRadius.circular(12),
-            onTap: artwork.authorId.isEmpty
-                ? null
-                : () => openAuthorPage(
-                    context,
-                    authorId: artwork.authorId,
-                    authorName: artwork.authorName,
-                    authorAvatarUrl: artwork.authorAvatarUrl,
-                  ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  TrAvatar(
-                    artwork.displayAuthor,
-                    size: 42,
-                    image: artwork.authorAvatarUrl.isEmpty
-                        ? null
-                        : PixivCacheImage(
-                            artwork.authorAvatarUrl,
-                            imageService: AppScope.read(context).imageService,
-                          ),
-                  ),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TrText(
-                          artwork.displayAuthor,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                            color: ui.ink,
-                          ),
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  key: const ValueKey('artwork-author-link'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: artwork.authorId.isEmpty
+                      ? null
+                      : () => openAuthorPage(
+                          context,
+                          authorId: artwork.authorId,
+                          authorName: artwork.authorName,
+                          authorAvatarUrl: artwork.authorAvatarUrl,
                         ),
-                        const SizedBox(height: 3),
-                        TrText(
-                          [
-                            if (artwork.createDate != null)
-                              formatDate(artwork.createDate),
-                            'pixiv #${artwork.id}',
-                          ].join(' · '),
-                          style: ui.caption,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        TrAvatar(
+                          artwork.displayAuthor,
+                          size: 42,
+                          image: artwork.authorAvatarUrl.isEmpty
+                              ? null
+                              : PixivCacheImage(
+                                  artwork.authorAvatarUrl,
+                                  imageService: AppScope.read(context)
+                                      .imageService,
+                                ),
+                        ),
+                        const SizedBox(width: 11),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              TrText(
+                                artwork.displayAuthor,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: ui.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              TrText(
+                                [
+                                  if (artwork.createDate != null)
+                                    formatDate(artwork.createDate),
+                                  'pixiv #${artwork.id}',
+                                ].join(' · '),
+                                style: ui.caption,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Icon(LucideIcons.chevronRight, size: 18, color: ui.muted),
-                ],
+                ),
               ),
-            ),
+              if (artwork.authorId.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                _buildAuthorFollowButton(artwork.authorId),
+                const SizedBox(width: 4),
+              ],
+              Icon(LucideIcons.chevronRight, size: 18, color: ui.muted),
+            ],
           ),
           const SizedBox(height: 18),
           TrText(
@@ -1809,6 +1979,12 @@ class _ZoomablePageState extends State<_ZoomablePage> {
     _transform.value = Matrix4.identity();
   }
 
+  void _consumePreviewMouseWheel(PointerSignalEvent event) {
+    if (event is PointerScrollEvent) {
+      GestureBinding.instance.pointerSignalResolver.register(event, (_) {});
+    }
+  }
+
   @override
   void dispose() {
     _transform.removeListener(_handleTransformChanged);
@@ -1831,12 +2007,15 @@ class _ZoomablePageState extends State<_ZoomablePage> {
       panEnabled: _zoomed,
       scaleEnabled: true,
       clipBehavior: Clip.hardEdge,
-      child: SizedBox.expand(
-        child: _ProgressiveArtworkImage(
-          primaryUrl: primary,
-          placeholderUrl: placeholder ?? '',
-          thumbnailUrl: widget.thumbnailUrl ?? '',
-          pageIndex: widget.pageIndex,
+      child: Listener(
+        onPointerSignal: _consumePreviewMouseWheel,
+        child: SizedBox.expand(
+          child: _ProgressiveArtworkImage(
+            primaryUrl: primary,
+            placeholderUrl: placeholder ?? '',
+            thumbnailUrl: widget.thumbnailUrl ?? '',
+            pageIndex: widget.pageIndex,
+          ),
         ),
       ),
     );

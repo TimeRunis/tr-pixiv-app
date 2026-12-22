@@ -20,6 +20,7 @@ class FakePixivApi implements PixivApi {
   List<TagSuggestion> autocompleteSuggestions;
   final List<int> rankingPages = [];
   final List<RankingMode> rankingModes = [];
+  int recommendedCalls = 0;
   final List<SearchQuery> searchQueries = [];
   final List<int> followingPages = [];
   final List<bool> followingIncludeR18 = [];
@@ -35,6 +36,7 @@ class FakePixivApi implements PixivApi {
   int closeCalls = 0;
   bool validateResult = true;
   String? rankingError;
+  String? recommendedError;
   String? searchError;
   String? artworkError;
   String? followingError;
@@ -64,6 +66,17 @@ class FakePixivApi implements PixivApi {
     if (rankingError != null) throw PixivException(rankingError!);
     return ArtworkFeed(
       items: [sampleArtwork(id: '${2000 + page}')],
+      total: null,
+      hasMore: false,
+    );
+  }
+
+  @override
+  Future<ArtworkFeed> fetchRecommended() async {
+    recommendedCalls++;
+    if (recommendedError != null) throw PixivException(recommendedError!);
+    return ArtworkFeed(
+      items: [sampleArtwork(id: '2500')],
       total: null,
       hasMore: false,
     );

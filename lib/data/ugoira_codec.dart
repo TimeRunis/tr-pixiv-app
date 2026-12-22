@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io' as io;
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -63,6 +64,8 @@ class UgoiraEncodeRequest {
     required this.format,
     this.quality = 82,
     this.lossless = false,
+    this.scale = 1,
+    this.frameRate,
   });
 
   final List<Uint8List> frames;
@@ -70,6 +73,8 @@ class UgoiraEncodeRequest {
   final UgoiraOutputFormat format;
   final int quality;
   final bool lossless;
+  final double scale;
+  final int? frameRate;
 }
 
 /// 在后台 isolate 中解压 pixiv 的 ugoira ZIP，并校验所有帧。
@@ -412,11 +417,28 @@ Uint8List encodeUgoiraAnimation(UgoiraEncodeRequest request) {
 }
 
 Uint8List _encodeWebp(List<img.Image> frames, UgoiraEncodeRequest request) {
-  final animation = img.Image.from(frames.first, noAnimation: true);
+  final scale = request.scale.clamp(0.25, 1.0);
+  final width = math.max(1, (frames.first.width * scale).round());
+  final height = math.max(1, (frames.first.height * scale).round());
+  final scaledFrames = scale == 1
+      ? frames
+      : [
+          for (final frame in frames)
+            img.copyResize(
+              frame,
+              width: width,
+              height: height,
+              interpolation: img.Interpolation.linear,
+            )..frameDuration = frame.frameDuration,
+        ];
+  final outputFrames = request.frameRate == null
+      ? scaledFrames
+      : _resampleFrames(scaledFrames, request.frameRate!);
+  final animation = img.Image.from(outputFrames.first, noAnimation: true);
   animation.loopCount = 0;
-  animation.frameDuration = frames.first.frameDuration;
-  for (var i = 1; i < frames.length; i++) {
-    animation.addFrame(frames[i]);
+  animation.frameDuration = outputFrames.first.frameDuration;
+  for (var i = 1; i < outputFrames.length; i++) {
+    animation.addFrame(outputFrames[i]);
   }
   final encoder = img.WebPEncoder(
     lossless: request.lossless,
@@ -424,6 +446,40 @@ Uint8List _encodeWebp(List<img.Image> frames, UgoiraEncodeRequest request) {
     method: 4,
   );
   return encoder.encode(animation);
+}
+
+List<img.Image> _resampleFrames(List<img.Image> frames, int frameRate) {
+  final totalDurationMs = frames.fold<int>(
+    0,
+    (total, frame) => total + frame.frameDuration,
+  );
+  final outputCount = (totalDurationMs * frameRate / 1000).round();
+  if (outputCount > 600) {
+    throw const UgoiraFormatException('当前帧率会生成超过 600 帧，请选择较低帧率。');
+  }
+  final count = outputCount.clamp(1, 600);
+  final frameDuration = (totalDurationMs / count).round().clamp(10, 60000);
+  final sourceEnds = <int>[];
+  var elapsed = 0;
+  for (final frame in frames) {
+    elapsed += frame.frameDuration;
+    sourceEnds.add(elapsed);
+  }
+
+  final output = <img.Image>[];
+  var sourceIndex = 0;
+  for (var index = 0; index < count; index++) {
+    final sampleTime = (index * totalDurationMs / count).floor();
+    while (sourceIndex < sourceEnds.length - 1 &&
+        sampleTime >= sourceEnds[sourceIndex]) {
+      sourceIndex++;
+    }
+    output.add(
+      img.Image.from(frames[sourceIndex], noAnimation: true)
+        ..frameDuration = frameDuration,
+    );
+  }
+  return output;
 }
 
 Uint8List _encodeGif(List<img.Image> frames) {

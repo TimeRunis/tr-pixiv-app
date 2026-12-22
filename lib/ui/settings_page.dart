@@ -160,51 +160,45 @@ class _SettingsPageState extends State<SettingsPage> {
                         padding: const EdgeInsets.all(6),
                         child: Column(
                           children: [
-                            TrSwitch(
+                            TrMenuRow(
                               '启动时读取剪贴板中的 pixiv 链接',
-                              value: controller.readClipboardOnLaunch,
-                              onChanged: controller.setReadClipboardOnLaunch,
-                              subtitle: '打开应用时识别剪贴板里的作品链接并自动打开；只读取文本，不会上传。',
-                            ),
-                            const Divider(),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        TrText(
-                                          '立即读取剪贴板',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            color: ui.ink,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        TrText(
-                                          '支持作品链接、分享文案和纯数字作品 ID。',
-                                          style: ui.caption,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  TrButton(
-                                    '读取',
-                                    style: TrButtonStyle.secondary,
-                                    icon: LucideIcons.clipboardPaste,
-                                    onPressed: () => openClipboardArtwork(
-                                      context,
-                                      quietIfMissing: false,
-                                    ),
-                                  ),
-                                ],
+                              leading: const Icon(
+                                LucideIcons.clipboardPaste,
+                                size: 18,
+                              ),
+                              subtitle: TrText(
+                                '打开应用时识别剪贴板里的作品链接并自动打开；只读取文本，不会上传。',
+                                style: ui.caption,
+                              ),
+                              trailing: Switch(
+                                value: controller.readClipboardOnLaunch,
+                                onChanged: controller.setReadClipboardOnLaunch,
+                                activeTrackColor: context.accent,
+                                activeThumbColor: readableOn(context.accent),
                               ),
                             ),
-                            const Divider(),
+                            const TrDivider(),
+                            TrMenuRow(
+                              '立即读取剪贴板',
+                              leading: const Icon(
+                                LucideIcons.clipboardPaste,
+                                size: 18,
+                              ),
+                              subtitle: TrText(
+                                '支持作品链接、分享文案和纯数字作品 ID。',
+                                style: ui.caption,
+                              ),
+                              trailing: TrButton(
+                                '读取',
+                                style: TrButtonStyle.secondary,
+                                icon: LucideIcons.clipboardPaste,
+                                onPressed: () => openClipboardArtwork(
+                                  context,
+                                  quietIfMissing: false,
+                                ),
+                              ),
+                            ),
+                            const TrDivider(),
                             _ProxySettingField(controller: controller),
                           ],
                         ),
@@ -242,7 +236,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                       }
                                     },
                             ),
-                            const Divider(),
+                            const TrDivider(),
                             _DataRow(
                               title: '最近浏览',
                               subtitle:
@@ -472,88 +466,71 @@ class _AccountCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: signedIn ? context.selectionTint : ui.soft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    signedIn ? LucideIcons.circleCheck : LucideIcons.userRound,
-                    size: 20,
-                    color: signedIn ? context.accent : ui.muted,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TrText(
-                        signedIn ? 'pixiv 已连接' : '尚未登录 pixiv',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: ui.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      TrText(
-                        signedIn ? '会话已在系统安全存储中验证并保存' : '全年龄浏览与搜索无需登录；完整选项需要账号',
-                        style: ui.caption.copyWith(height: 1.45),
-                      ),
-                    ],
-                  ),
-                ),
-                if (signedIn) ...[
-                  const SizedBox(width: 8),
-                  TrButton(
+          TrMenuRow(
+            signedIn ? 'pixiv 已连接' : '尚未登录 pixiv',
+            leading: Icon(
+              signedIn ? LucideIcons.circleCheck : LucideIcons.userRound,
+              size: 20,
+              color: signedIn ? context.accent : ui.muted,
+            ),
+            subtitle: TrText(
+              signedIn ? '会话已在系统安全存储中验证并保存' : '全年龄浏览与搜索无需登录；完整选项需要账号',
+              style: ui.caption.copyWith(height: 1.45),
+            ),
+            trailing: signedIn
+                ? TrButton(
                     '退出登录',
                     style: TrButtonStyle.secondary,
                     icon: LucideIcons.logOut,
                     onPressed: onSignOut,
-                  ),
-                ],
-              ],
-            ),
+                  )
+                : null,
           ),
           if (!signedIn)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 16, 6, 6),
-              child: Wrap(
-                spacing: 9,
-                runSpacing: 8,
-                children: [
-                  TrButton(
-                    '登录 pixiv',
+            Column(
+              children: [
+                const TrDivider(),
+                TrMenuRow(
+                  '登录 pixiv',
+                  leading: const Icon(LucideIcons.logIn, size: 18),
+                  trailing: TrButton(
+                    '登录',
                     icon: LucideIcons.logIn,
                     onPressed: onLogin,
                   ),
-                  TrButton(
-                    '手动填写 Session ID',
+                ),
+                const TrDivider(),
+                TrMenuRow(
+                  '手动填写 Session ID',
+                  leading: const Icon(LucideIcons.lock, size: 18),
+                  trailing: TrButton(
+                    '填写',
                     style: TrButtonStyle.secondary,
-                    icon: LucideIcons.lock,
+                    icon: LucideIcons.edit3,
                     onPressed: onManualLogin,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           const SizedBox(height: 6),
-          const Divider(),
-          TrSwitch(
+          const TrDivider(),
+          TrMenuRow(
             '允许搜索 R-18 内容',
-            value: controller.allowR18,
-            onChanged: signedIn ? controller.setAllowR18 : null,
-            subtitle: signedIn
-                ? '默认关闭。开启后，仍需要在搜索筛选里选择「R-18」才会只显示成人内容；关注页的范围请到关注页单独切换。'
-                : '需要先登录 pixiv 才能开启，默认关闭。',
+            leading: const Icon(LucideIcons.shieldAlert, size: 18),
+            subtitle: TrText(
+              signedIn
+                  ? '默认关闭。开启后，仍需要在搜索筛选里选择「R-18」才会只显示成人内容；关注页的范围请到关注页单独切换。'
+                  : '需要先登录 pixiv 才能开启，默认关闭。',
+              style: ui.caption,
+            ),
+            trailing: Switch(
+              value: controller.allowR18,
+              onChanged: signedIn ? controller.setAllowR18 : null,
+              activeTrackColor: context.accent,
+              activeThumbColor: readableOn(context.accent),
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
         ],
       ),
     );
@@ -576,13 +553,8 @@ class _DataRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
-    return TrRow(
-      minHeight: 0,
-      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-      spacing: 8,
-      backgroundColor: Colors.transparent,
-      borderColor: Colors.transparent,
-      title: TrText(title, style: TextStyle(fontSize: 14, color: ui.ink)),
+    return TrMenuRow(
+      title,
       subtitle: TrText(subtitle, style: ui.caption),
       trailing: TextButton(onPressed: onAction, child: TrText(actionLabel)),
     );
@@ -1126,7 +1098,7 @@ class _CacheSettingsCardState extends State<_CacheSettingsCard> {
               ],
             ),
           ),
-          const Divider(),
+          const TrDivider(),
           _CacheRow(
             title: '图片缓存',
             subtitle: '缩略图与原图 · ${stats.imageFiles} 个文件',
@@ -1136,7 +1108,7 @@ class _CacheSettingsCardState extends State<_CacheSettingsCard> {
                 ? null
                 : () => _clear('images'),
           ),
-          const Divider(),
+          const TrDivider(),
           _CacheRow(
             title: '动图缓存',
             subtitle: 'Ugoira 帧包 · ${stats.ugoiraFiles} 个文件',
@@ -1146,7 +1118,7 @@ class _CacheSettingsCardState extends State<_CacheSettingsCard> {
                 ? null
                 : () => _clear('ugoira'),
           ),
-          const Divider(),
+          const TrDivider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),
             child: Column(
@@ -1209,7 +1181,7 @@ class _CacheSettingsCardState extends State<_CacheSettingsCard> {
               ],
             ),
           ),
-          const Divider(),
+          const TrDivider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 6, 8),
             child: Row(
@@ -1253,13 +1225,8 @@ class _CacheRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
-    return TrRow(
-      minHeight: 0,
-      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-      spacing: 8,
-      backgroundColor: Colors.transparent,
-      borderColor: Colors.transparent,
-      title: TrText(title, style: TextStyle(fontSize: 14, color: ui.ink)),
+    return TrMenuRow(
+      title,
       subtitle: TrText(subtitle, style: ui.caption),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1372,13 +1339,21 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TrSwitch(
+          TrMenuRow(
             '自动下载更新',
-            value: controller.autoDownloadUpdates,
-            onChanged: controller.setAutoDownloadUpdates,
-            subtitle: '发现新版本后自动下载并解压更新包；完成后仍需你手动退出应用并替换文件。',
+            leading: const Icon(LucideIcons.download, size: 18),
+            subtitle: TrText(
+              '发现新版本后自动下载并解压更新包；完成后仍需你手动退出应用并替换文件。',
+              style: ui.caption,
+            ),
+            trailing: Switch(
+              value: controller.autoDownloadUpdates,
+              onChanged: controller.setAutoDownloadUpdates,
+              activeTrackColor: context.accent,
+              activeThumbColor: readableOn(context.accent),
+            ),
           ),
-          const Divider(),
+          const TrDivider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),
             child: Column(
@@ -1550,7 +1525,7 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
               ],
             ),
           ),
-          const Divider(),
+          const TrDivider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),
             child: Column(

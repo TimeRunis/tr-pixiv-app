@@ -497,6 +497,13 @@ class _DemoApi implements PixivApi {
   }) async => ArtworkFeed(items: artworks, total: null, hasMore: false);
 
   @override
+  Future<ArtworkFeed> fetchRecommended() async => ArtworkFeed(
+    items: artworks.take(8).toList(),
+    total: null,
+    hasMore: false,
+  );
+
+  @override
   Future<ArtworkFeed> search(SearchQuery query) async => ArtworkFeed(
     items: artworks.take(8).toList(),
     total: 8,

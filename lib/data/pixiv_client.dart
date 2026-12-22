@@ -48,6 +48,8 @@ abstract class PixivApi {
     required int page,
   });
 
+  Future<ArtworkFeed> fetchRecommended();
+
   Future<ArtworkFeed> search(SearchQuery query);
 
   Future<ArtworkFeed> fetchFollowing({
@@ -158,6 +160,15 @@ class PixivClient implements PixivApi {
     });
     final json = await _getJson(uri);
     return ArtworkFeed.fromRankingJson(json, page: page);
+  }
+
+  @override
+  Future<ArtworkFeed> fetchRecommended() async {
+    final uri = Uri.https('www.pixiv.net', '/ajax/discovery/artworks', {
+      'mode': 'all',
+      'limit': '48',
+    });
+    return ArtworkFeed.fromRecommendedJson(await _getJson(uri));
   }
 
   @override
