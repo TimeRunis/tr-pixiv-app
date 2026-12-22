@@ -1,8 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
-import 'package:super_clipboard/super_clipboard.dart' as sc;
+import 'package:pasteboard/pasteboard.dart';
+import 'package:share_plus/share_plus.dart' as share_plus;
 
+import 'clipboard_temp_files.dart';
 import 'pixiv_client.dart' show PixivException;
 import 'ugoira_codec.dart';
 
@@ -16,58 +16,47 @@ class SystemWebpClipboardWriter implements WebpClipboardWriter {
 
   @override
   Future<void> write(Uint8List bytes, {required String fileName}) async {
-    final clipboard = sc.SystemClipboard.instance;
-    if (clipboard == null) {
-      throw const PixivException('当前平台不支持写入图片剪贴板，请改用保存文件。');
-    }
-    final html =
-        '<img src="data:image/webp;base64,${base64Encode(bytes)}" '
-        'alt="${_escapeHtml(fileName)}">';
-    final item = sc.DataWriterItem(suggestedName: fileName);
-    // 支持 image/webp 的应用会读取第一项；富文本应用可使用 HTML 回退。
-    item.add(sc.Formats.webp(bytes));
-    item.add(sc.Formats.htmlText(html));
-    var hasVirtualFile = false;
-    if (item.virtualFileSupported) {
+    if (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS) {
       try {
-        // Windows 与 iOS 上提供由内存支撑的虚拟 .webp 文件：聊天软件可以直接
-        // 把它当作附件粘贴，系统不会创建临时文件。
-        item.addVirtualFile(
-          format: sc.Formats.webp,
-          storageSuggestion: sc.VirtualFileStorage.memory,
-          provider: (sinkProvider, progress) {
-            final sink = sinkProvider(fileSize: bytes.length);
-            sink.add(bytes);
-            sink.close();
-            progress.updateProgress(1);
-          },
+        await share_plus.SharePlus.instance.share(
+          share_plus.ShareParams(
+            title: fileName,
+            files: [
+              share_plus.XFile.fromData(
+                bytes,
+                mimeType: 'image/webp',
+                name: fileName,
+              ),
+            ],
+            fileNameOverrides: [fileName],
+          ),
         );
-        hasVirtualFile = true;
-      } catch (_) {
-        hasVirtualFile = false;
-      }
-    }
-    try {
-      await clipboard.write([item]);
-    } catch (_) {
-      if (!hasVirtualFile) rethrow;
-      // 某些剪贴板接收端不接受数据格式与虚拟文件并存，退回纯 image/webp。
-      try {
-        final fallback = sc.DataWriterItem(suggestedName: fileName)
-          ..add(sc.Formats.webp(bytes));
-        await clipboard.write([fallback]);
       } catch (error) {
+        throw PixivException('打开系统转发面板失败：$error');
+      }
+      return;
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.linux) {
+      final file = await ClipboardTempFiles.write(bytes, fileName);
+      try {
+        final copied = await Pasteboard.writeFiles([file.path]);
+        if (!copied) {
+          throw const PixivException('写入剪贴板失败，请改用保存文件。');
+        }
+      } catch (error) {
+        if (error is PixivException) rethrow;
         throw PixivException('写入剪贴板失败：$error');
       }
+      return;
     }
+
+    throw const PixivException('当前平台不支持转发动态 WebP，请改用保存文件。');
   }
 }
-
-String _escapeHtml(String value) => value
-    .replaceAll('&', '&amp;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
 
 /// 动图导出服务。所有结果只保存在内存里，只有用户主动保存时才写入文件。
 class UgoiraExporter {

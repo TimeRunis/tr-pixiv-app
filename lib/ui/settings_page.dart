@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -14,6 +13,7 @@ import '../core/local_files.dart';
 import '../core/network_proxy.dart';
 import '../data/pixiv_cache.dart';
 import 'login_sheet.dart';
+import 'login_webview.dart';
 import 'open_link.dart';
 import 'widgets.dart';
 
@@ -59,7 +59,7 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!confirmed || !context.mounted) return;
     await controller.signOut();
     try {
-      await CookieManager.instance().deleteAllCookies();
+      await clearPixivWebCookies();
     } catch (_) {
       // 网页登录组件不可用或没有 Cookies 时无需处理。
     }

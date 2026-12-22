@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
@@ -51,6 +53,13 @@ class _UgoiraExportPanel extends StatefulWidget {
 }
 
 class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
+  bool get _usesMobileSharing =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
+  String get _webpActionLabel =>
+      _usesMobileSharing ? '转发动态 WebP…' : '复制 WebP 转发';
+
   int _tab = 0;
   Uint8List? _webpBytes;
   Uint8List? _gifBytes;
@@ -105,25 +114,35 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
     return errorMessage(error);
   }
 
-  Future<void> _makeWebpAndCopy() =>
-      _runBusy('make-webp', '正在内存中合成动态 WebP…', () async {
-        final bytes =
-            _webpBytes ?? await widget.exporter.encodeWebp(widget.package);
-        if (!mounted) return null;
-        if (_webpBytes == null) setState(() => _webpBytes = bytes);
-        setState(() => _busyLabel = '正在写入剪贴板…');
-        await widget.exporter.copyWebp(bytes, fileName: '$_baseName.webp');
-        if (!mounted) return null;
-        return '已复制动态 WebP（${formatBytes(bytes.length)}），可直接粘贴转发。'
-            '图片数据由内存提供，不会生成临时文件。';
-      });
+  Future<void> _makeWebpAndCopy() => _runBusy(
+    'make-webp',
+    '正在内存中合成动态 WebP…',
+    () async {
+      final bytes =
+          _webpBytes ?? await widget.exporter.encodeWebp(widget.package);
+      if (!mounted) return null;
+      if (_webpBytes == null) setState(() => _webpBytes = bytes);
+      setState(() => _busyLabel = _usesMobileSharing ? '正在准备转发…' : '正在写入剪贴板…');
+      await widget.exporter.copyWebp(bytes, fileName: '$_baseName.webp');
+      if (!mounted) return null;
+      return _usesMobileSharing
+          ? '已打开系统转发面板（${formatBytes(bytes.length)}）。'
+          : '动态 WebP 已复制（${formatBytes(bytes.length)}），可粘贴或作为附件发送。';
+    },
+  );
 
-  Future<void> _copyCachedWebp() => _runBusy('copy-webp', '正在写入剪贴板…', () async {
-    final bytes = _webpBytes;
-    if (bytes == null) return null;
-    await widget.exporter.copyWebp(bytes, fileName: '$_baseName.webp');
-    return '已复制动态 WebP（${formatBytes(bytes.length)}），可直接粘贴转发。';
-  });
+  Future<void> _copyCachedWebp() => _runBusy(
+    'copy-webp',
+    _usesMobileSharing ? '正在准备转发…' : '正在写入剪贴板…',
+    () async {
+      final bytes = _webpBytes;
+      if (bytes == null) return null;
+      await widget.exporter.copyWebp(bytes, fileName: '$_baseName.webp');
+      return _usesMobileSharing
+          ? '已打开系统转发面板（${formatBytes(bytes.length)}）。'
+          : '动态 WebP 已复制（${formatBytes(bytes.length)}），可粘贴或作为附件发送。';
+    },
+  );
 
   Future<void> _saveCachedWebp() => _runBusy('save-webp', '请选择保存位置…', () async {
     final bytes = _webpBytes;
@@ -312,7 +331,9 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TrText(
-          '把全部帧合成为循环播放的动态 WebP，并写入系统剪贴板。支持 image/webp 的聊天软件、浏览器可以直接粘贴转发；在 Windows 上还会同时提供由内存支撑的虚拟 .webp 文件，可直接当附件粘贴。',
+          _usesMobileSharing
+              ? '把全部帧合成为循环播放的动态 WebP，再通过系统转发面板发送。'
+              : '把全部帧合成为循环播放的动态 WebP，复制后可直接粘贴或作为附件发送。',
           style: ui.caption.copyWith(fontSize: 13, height: 1.6),
         ),
         if (bytes != null) ...[
@@ -325,7 +346,7 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
             children: [
               Expanded(
                 child: TrButton(
-                  '复制 WebP 转发',
+                  _webpActionLabel,
                   icon: LucideIcons.copy,
                   loading: _isBusy('copy-webp'),
                   onPressed: _busy ? null : _copyCachedWebp,
@@ -346,7 +367,7 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
         ] else ...[
           const SizedBox(height: 14),
           TrButton(
-            '生成 WebP 并复制转发',
+            _usesMobileSharing ? '生成 WebP 并转发' : '生成 WebP 并复制转发',
             icon: LucideIcons.copy,
             loading: _isBusy('make-webp'),
             onPressed: _busy ? null : _makeWebpAndCopy,

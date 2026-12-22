@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,9 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app.dart';
 import '../core/credential_store.dart';
 import '../data/pixiv_client.dart';
+import 'login_webview.dart';
 
-/// pixiv 当前的登录入口（不是旧的 login.php 路径）。
-const pixivLoginUrl = 'https://accounts.pixiv.net/login';
+export 'login_webview.dart' show pixivLoginUrl;
 
 /// 校验 PHPSESSID 是否有效，并写入系统安全存储。
 Future<bool> showManualSessionDialog(BuildContext context) async {
@@ -166,9 +165,7 @@ class _PixivWebLoginDialogState extends State<_PixivWebLoginDialog> {
       _message = null;
     });
     try {
-      final cookies = await CookieManager.instance().getCookies(
-        url: WebUri('https://www.pixiv.net'),
-      );
+      final cookies = await readPixivWebCookies();
       String? session;
       for (final cookie in cookies) {
         if (cookie.name == 'PHPSESSID' &&
@@ -215,7 +212,7 @@ class _PixivWebLoginDialogState extends State<_PixivWebLoginDialog> {
       insetPadding: const EdgeInsets.all(16),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
-        width: 980,
+        width: math.min(980.0, MediaQuery.sizeOf(context).width - 48),
         height: math.max(360, height),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -268,16 +265,8 @@ class _PixivWebLoginDialogState extends State<_PixivWebLoginDialog> {
             ),
             const Divider(),
             Expanded(
-              child: InAppWebView(
-                initialUrlRequest: URLRequest(url: WebUri(pixivLoginUrl)),
-                initialSettings: InAppWebViewSettings(
-                  javaScriptEnabled: true,
-                  thirdPartyCookiesEnabled: true,
-                  sharedCookiesEnabled: true,
-                ),
-                onLoadStop: (controller, url) {
-                  _collectCookie(manual: false);
-                },
+              child: PixivLoginWebView(
+                onLoadStop: () => _collectCookie(manual: false),
               ),
             ),
             const Divider(),

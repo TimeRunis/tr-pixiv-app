@@ -1,8 +1,7 @@
-import 'dart:typed_data';
-
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
+import 'package:pasteboard/pasteboard.dart';
 import 'package:share_plus/share_plus.dart' as share_plus;
-import 'package:super_clipboard/super_clipboard.dart' as sc;
 
 import 'pixiv_client.dart' show PixivException;
 
@@ -16,20 +15,29 @@ class SystemImageClipboardWriter implements ImageClipboardWriter {
 
   @override
   Future<void> write(Uint8List bytes, {required String fileName}) async {
-    final clipboard = sc.SystemClipboard.instance;
-    if (clipboard == null) {
-      throw const PixivException('当前平台不支持写入图片剪贴板，请改用保存文件。');
-    }
-    final item = sc.DataWriterItem(suggestedName: fileName);
-    if (_isPng(bytes)) {
-      item.add(sc.Formats.png(bytes));
-    } else if (_isJpeg(bytes)) {
-      item.add(sc.Formats.jpeg(bytes));
-    } else {
+    if (!_isPng(bytes) && !_isJpeg(bytes)) {
       throw const PixivException('这张图片不是 PNG / JPEG 格式，无法复制到剪贴板，请改用保存文件。');
     }
+
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await share_plus.SharePlus.instance.share(
+        share_plus.ShareParams(
+          title: fileName,
+          files: [
+            share_plus.XFile.fromData(
+              bytes,
+              mimeType: _mimeTypeForExtension(imageExtensionFromUrl(fileName)),
+              name: fileName,
+            ),
+          ],
+          fileNameOverrides: [fileName],
+        ),
+      );
+      return;
+    }
+
     try {
-      await clipboard.write([item]);
+      await Pasteboard.writeImage(bytes);
     } catch (error) {
       throw PixivException('写入剪贴板失败：$error');
     }

@@ -13,9 +13,11 @@ import 'core/credential_store.dart';
 import 'core/network_proxy.dart';
 import 'data/pixiv_cache.dart';
 import 'data/pixiv_client.dart';
+import 'data/clipboard_temp_files.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await ClipboardTempFiles.clearOnStartup();
   _configureWindowsFrame();
 
   await SystemChrome.setApplicationSwitcherDescription(

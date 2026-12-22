@@ -11,7 +11,8 @@ import 'package:flutter/gestures.dart'
         PointerUpEvent,
         PointerDeviceKind,
         kPrimaryMouseButton;
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart'
+    show compute, defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -44,6 +45,10 @@ class ArtworkPage extends StatefulWidget {
 }
 
 class _ArtworkPageState extends State<ArtworkPage> {
+  bool get _usesMobileSharing =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
   ArtworkDetail? _detail;
   List<ArtworkPageImage> _pages = const [];
   Set<int> _cachedOriginalPageIndexes = <int>{};
@@ -522,7 +527,8 @@ class _ArtworkPageState extends State<ArtworkPage> {
         Offset.zero & overlay.size,
       ),
       items: [
-        PopupMenuItem<String>(value: 'copy', child: TrText('复制图片')),
+        if (!_usesMobileSharing)
+          PopupMenuItem<String>(value: 'copy', child: TrText('复制图片')),
         PopupMenuItem<String>(value: 'save', child: TrText('保存图片…')),
         PopupMenuItem<String>(value: 'share', child: TrText('转发图片…')),
       ],
@@ -1056,11 +1062,12 @@ class _ArtworkPageState extends State<ArtworkPage> {
                             tooltip: '转发图片…',
                             onTap: _shareCurrentImage,
                           ),
-                          _DarkIconButton(
-                            icon: LucideIcons.copy,
-                            tooltip: '复制图片',
-                            onTap: _copyCurrentImage,
-                          ),
+                          if (!_usesMobileSharing)
+                            _DarkIconButton(
+                              icon: LucideIcons.copy,
+                              tooltip: '复制图片',
+                              onTap: _copyCurrentImage,
+                            ),
                           _DarkIconButton(
                             icon: LucideIcons.download,
                             tooltip: '保存图片…',
