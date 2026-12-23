@@ -676,10 +676,10 @@ Future<Directory> _createEmptyUpdateStage(Directory parent) async {
 }
 
 /// 在后台 isolate 中自动解压已下载的更新包，返回解压后的目录。
-Future<String> extractAppUpdateInBackground({
-  required AppUpdateInfo info,
-  required String archivePath,
-}) async {
+Future<String> extractAppUpdateInBackground(
+  AppUpdateInfo info,
+  String archivePath,
+) async {
   final destination = await defaultUpdateExtractionDirectory(info);
   return Isolate.run(
     () => extractAppUpdateArchive(
