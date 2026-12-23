@@ -128,7 +128,8 @@ void main() {
             'assets': [
               {
                 'name': 'TR-Pixiv-1.0.1-windows-x64.zip',
-                'browser_download_url': 'https://github.com/TimeRunis/tr-pixiv-app/releases/download/v1.0.1/TR-Pixiv-1.0.1-windows-x64.zip',
+                'browser_download_url':
+                    'https://github.com/TimeRunis/tr-pixiv-app/releases/download/v1.0.1/TR-Pixiv-1.0.1-windows-x64.zip',
               },
             ],
           }),
@@ -195,6 +196,43 @@ void main() {
       ),
       throwsA(isA<AppUpdateException>()),
     );
+  });
+
+  test('GitHub API 限流时从 Release 页面读取 Android 资产', () async {
+    final digest = 'a' * 64;
+    final client = MockClient((request) async {
+      if (request.url == Uri.parse(appUpdateApiUrl)) {
+        return http.Response('rate limit', 429);
+      }
+      if (request.url == Uri.parse(appUpdateReleasesUrl)) {
+        return http.Response(
+          '<meta property="og:url" content="/TimeRunis/tr-pixiv-app/releases/tag/v1.0.2">'
+          '<meta property="og:description" content="页面更新说明">',
+          200,
+        );
+      }
+      expect(
+        request.url.toString(),
+        '$appUpdateExpandedAssetsUrl/v1.0.2',
+      );
+      return http.Response(
+        '<a href="/TimeRunis/tr-pixiv-app/releases/download/v1.0.2/'
+        'TR-Pixiv-1.0.2+5-android-arm64-v8a.apk" rel="nofollow">'
+        '<span class="text-bold">TR-Pixiv-1.0.2+5-android-arm64-v8a.apk</span></a>'
+        '<clipboard-copy value="sha256:$digest"></clipboard-copy>',
+        200,
+      );
+    });
+    final result = await checkForAppUpdate(
+      client: client,
+      currentVersion: '1.0.1',
+      target: AppUpdateTarget.android,
+      androidAbi: 'arm64-v8a',
+    );
+    expect(result.hasUpdate, isTrue);
+    expect(result.info?.fileName, contains('arm64-v8a'));
+    expect(result.info?.sha256, digest);
+    expect(result.info?.downloadUrl, contains('/releases/download/v1.0.2/'));
   });
 
   test('下载更新包会流式写入文件、报告进度并校验 SHA-256', () async {

@@ -21,6 +21,8 @@ const appUpdateRepositoryUrl = 'https://github.com/$appUpdateRepository';
 const appUpdateReleasesUrl = '$appUpdateRepositoryUrl/releases/latest';
 const appUpdateApiUrl =
     'https://api.github.com/repos/$appUpdateRepository/releases/latest';
+const appUpdateExpandedAssetsUrl =
+    '$appUpdateRepositoryUrl/releases/expanded_assets';
 
 const maxUpdateDownloadBytes = 512 * 1024 * 1024;
 const maxExtractedUpdateBytes = 1024 * 1024 * 1024;
@@ -182,8 +184,7 @@ AppUpdateInfo parseGithubReleaseInfo(
   if (!RegExp(r'^\d+(\.\d+)*$').hasMatch(version)) {
     throw const AppUpdateException('GitHub Release 的版本标签格式无法识别。');
   }
-  final releaseUrl =
-      _nonEmpty(json['html_url']) ??
+  final releaseUrl = _nonEmpty(json['html_url']) ??
       '$appUpdateRepositoryUrl/releases/tag/$tag';
   if (releasePageOnly) {
     return AppUpdateInfo(
@@ -206,8 +207,8 @@ AppUpdateInfo parseGithubReleaseInfo(
       final candidate = target == AppUpdateTarget.windows
           ? name.endsWith('.zip')
           : target == AppUpdateTarget.android &&
-                name.endsWith('.apk') &&
-                _androidAbiMatches(name, androidAbi);
+              name.endsWith('.apk') &&
+              _androidAbiMatches(name, androidAbi);
       if (!candidate) continue;
       fallback ??= asset;
       if (target == AppUpdateTarget.android ||
@@ -261,16 +262,14 @@ Future<AppUpdateCheckResult> checkForAppUpdate({
 }) async {
   http.Response response;
   try {
-    response = await client
-        .get(
-          Uri.parse(appUpdateApiUrl),
-          headers: {
-            'Accept': 'application/vnd.github+json',
-            'User-Agent': 'TR-Pixiv/$currentVersion',
-            'X-GitHub-Api-Version': '2022-11-28',
-          },
-        )
-        .timeout(timeout);
+    response = await client.get(
+      Uri.parse(appUpdateApiUrl),
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'User-Agent': 'TR-Pixiv/$currentVersion',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+    ).timeout(timeout);
   } on TimeoutException {
     throw const AppUpdateException('检查更新超时，请检查网络或代理后重试。');
   } on SocketException {
@@ -282,7 +281,14 @@ Future<AppUpdateCheckResult> checkForAppUpdate({
     throw const AppUpdateException('GitHub 仓库还没有可用的 Release 发布。');
   }
   if (response.statusCode == 403 || response.statusCode == 429) {
-    throw const AppUpdateException('GitHub API 请求受限，请稍后再试。');
+    return _checkForAppUpdateFromReleasePage(
+      client: client,
+      currentVersion: currentVersion,
+      releasePageOnly: releasePageOnly,
+      target: target,
+      androidAbi: androidAbi,
+      timeout: timeout,
+    );
   }
   if (response.statusCode < 200 || response.statusCode >= 300) {
     throw AppUpdateException('GitHub API 返回 HTTP ${response.statusCode}。');
@@ -325,14 +331,194 @@ Future<AppUpdateCheckResult> checkForAppUpdate({
   );
 }
 
+/// GitHub API 按出口 IP 限流时，从公开 Release 页面读取同一份信息。
+///
+/// Release 页面和 expanded_assets 页面不使用 api.github.com 的匿名 API
+/// 配额。资产链接仍然是 GitHub 官方下载地址，因此下载和 SHA-256 校验逻辑
+/// 与 API 路径保持一致。
+Future<AppUpdateCheckResult> _checkForAppUpdateFromReleasePage({
+  required http.Client client,
+  required String currentVersion,
+  required bool releasePageOnly,
+  required AppUpdateTarget target,
+  required String? androidAbi,
+  required Duration timeout,
+}) async {
+  http.Response page;
+  try {
+    page = await client.get(
+      Uri.parse(appUpdateReleasesUrl),
+      headers: const {
+        'Accept': 'text/html,application/xhtml+xml',
+        'User-Agent': 'TR-Pixiv-update',
+      },
+    ).timeout(timeout);
+  } on TimeoutException {
+    throw const AppUpdateException('检查更新超时，请检查网络或代理后重试。');
+  } on SocketException {
+    throw const AppUpdateException('无法连接 GitHub，请检查网络或代理后重试。');
+  } on http.ClientException {
+    throw const AppUpdateException('检查更新失败，请检查网络后重试。');
+  }
+  if (page.statusCode == 404) {
+    throw const AppUpdateException('GitHub 仓库还没有可用的 Release 发布。');
+  }
+  if (page.statusCode == 403 || page.statusCode == 429) {
+    throw const AppUpdateException('GitHub API 请求受限，请稍后再试。');
+  }
+  if (page.statusCode < 200 || page.statusCode >= 300) {
+    throw AppUpdateException('GitHub Release 页面返回 HTTP ${page.statusCode}。');
+  }
+
+  final html = utf8.decode(page.bodyBytes, allowMalformed: true);
+  final tag = _extractReleaseTag(html);
+  if (tag == null) {
+    throw const AppUpdateException('GitHub Release 页面缺少版本标签。');
+  }
+  final version = normalizeAppVersion(tag);
+  if (!RegExp(r'^\d+(\.\d+)*$').hasMatch(version)) {
+    throw const AppUpdateException('GitHub Release 的版本标签格式无法识别。');
+  }
+  final current = normalizeAppVersion(currentVersion);
+  final releaseUrl = '$appUpdateRepositoryUrl/releases/tag/$tag';
+  if (compareAppVersions(version, current) <= 0) {
+    return AppUpdateCheckResult(
+      currentVersion: current,
+      latestVersion: version,
+      hasUpdate: false,
+    );
+  }
+  final notes = _extractHtmlMetaContent(html, 'og:description') ?? '';
+  if (releasePageOnly) {
+    return AppUpdateCheckResult(
+      currentVersion: current,
+      latestVersion: version,
+      hasUpdate: true,
+      info: AppUpdateInfo(
+        version: version,
+        downloadUrl: '',
+        releaseUrl: releaseUrl,
+        notes: notes,
+      ),
+    );
+  }
+
+  http.Response assetsPage;
+  try {
+    assetsPage = await client.get(
+      Uri.parse('$appUpdateExpandedAssetsUrl/$tag'),
+      headers: const {
+        'Accept': 'text/html,application/xhtml+xml',
+        'User-Agent': 'TR-Pixiv-update',
+      },
+    ).timeout(timeout);
+  } on TimeoutException {
+    throw const AppUpdateException('读取更新包列表超时，请稍后重试。');
+  } on SocketException {
+    throw const AppUpdateException('无法连接 GitHub 更新包列表，请检查网络或代理后重试。');
+  } on http.ClientException {
+    throw const AppUpdateException('读取更新包列表失败，请稍后重试。');
+  }
+  if (assetsPage.statusCode < 200 || assetsPage.statusCode >= 300) {
+    throw AppUpdateException('GitHub 更新包列表返回 HTTP ${assetsPage.statusCode}。');
+  }
+  final assets = _parseReleasePageAssets(
+    utf8.decode(assetsPage.bodyBytes, allowMalformed: true),
+  );
+  final info = parseGithubReleaseInfo(
+    <String, dynamic>{
+      'tag_name': tag,
+      'html_url': releaseUrl,
+      'body': notes,
+      'assets': assets,
+    },
+    target: target,
+    androidAbi: androidAbi,
+  );
+  return AppUpdateCheckResult(
+    currentVersion: current,
+    latestVersion: version,
+    hasUpdate: true,
+    info: info,
+  );
+}
+
+String? _extractReleaseTag(String html) {
+  final match = RegExp(
+    r'/releases/tag/(v[0-9A-Za-z][0-9A-Za-z._+\-]*)',
+    caseSensitive: false,
+  ).firstMatch(html);
+  return match?.group(1);
+}
+
+String? _extractHtmlMetaContent(String html, String property) {
+  final match = RegExp(
+    r'''<meta[^>]+property=["']${RegExp.escape(property)}["'][^>]+content=["']([^"']*)''',
+    caseSensitive: false,
+  ).firstMatch(html);
+  return match == null ? null : _decodeHtmlEntities(match.group(1)!);
+}
+
+List<Map<String, dynamic>> _parseReleasePageAssets(String html) {
+  final assets = <Map<String, dynamic>>[];
+  final pattern = RegExp(
+    r'''<a\s+href=["']([^"']+/releases/download/[^"']+)["'][^>]*>([\s\S]*?)(?=<a\s+href=["']|$)''',
+    caseSensitive: false,
+  );
+  for (final match in pattern.allMatches(html)) {
+    final href = _decodeHtmlEntities(match.group(1)!);
+    final block = match.group(2)!;
+    final nameMatch = RegExp(
+      r'''<span[^>]+class=["'][^"']*text-bold[^"']*["'][^>]*>([\s\S]*?)</span>''',
+      caseSensitive: false,
+    ).firstMatch(block);
+    final name = nameMatch == null
+        ? Uri.parse(href).pathSegments.last
+        : _stripHtml(nameMatch.group(1)!);
+    if (name.isEmpty) continue;
+    final digest = RegExp(
+      r'sha256:([0-9a-f]{64})',
+      caseSensitive: false,
+    ).firstMatch(block)?.group(1)?.toLowerCase();
+    final url = href.startsWith('http')
+        ? href
+        : Uri.parse('https://github.com').resolve(href).toString();
+    assets.add(<String, dynamic>{
+      'name': name,
+      'browser_download_url': url,
+      if (digest != null) 'digest': 'sha256:$digest',
+    });
+  }
+  return assets;
+}
+
+String _stripHtml(String raw) => _decodeHtmlEntities(
+      raw
+          .replaceAll(RegExp(r'<[^>]+>'), ' ')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim(),
+    );
+
+String _decodeHtmlEntities(String raw) => raw
+    .replaceAll('&amp;', '&')
+    .replaceAll('&#x2F;', '/')
+    .replaceAll('&#x2f;', '/')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&nbsp;', ' ');
+
 bool _androidAbiMatches(String name, String? abi) {
   final normalized = abi?.trim().toLowerCase();
   if (normalized == null || normalized.isEmpty) return false;
   final aliases = switch (normalized) {
     'arm64-v8a' || 'aarch64' => const ['arm64-v8a', 'arm64', 'aarch64'],
-    'armeabi-v7a' ||
-    'armeabi' ||
-    'arm' => const ['armeabi-v7a', 'armeabi', 'armv7'],
+    'armeabi-v7a' || 'armeabi' || 'arm' => const [
+        'armeabi-v7a',
+        'armeabi',
+        'armv7'
+      ],
     'x86_64' || 'x86-64' || 'amd64' => const ['x86_64', 'x86-64', 'amd64'],
     'x86' || 'i686' => const ['x86', 'i686'],
     _ => [normalized],
@@ -444,12 +630,34 @@ Future<Directory> defaultUpdateExtractionDirectory(AppUpdateInfo info) async {
   // 放在同一磁盘可以避免跨卷移动失败，并让替换过程保持原子性。
   if (Platform.isWindows) {
     final root = File(Platform.resolvedExecutable).parent;
-    return root.createTemp('.tr-pixiv-update-');
+    try {
+      return _createEmptyUpdateStage(root);
+    } catch (_) {
+      // 安装到 Program Files 等只读目录时，程序目录无法创建暂存文件。
+      // 用户目录通常可写，先完成解压，再由原生更新程序尝试替换程序文件。
+      final support = await getApplicationSupportDirectory();
+      final updates = Directory(p.join(support.path, 'updates'));
+      await updates.create(recursive: true);
+      return _createEmptyUpdateStage(updates);
+    }
   }
   final support = await getApplicationSupportDirectory();
   return Directory(
     p.join(support.path, 'updates', 'TR-Pixiv-${info.version}-windows-x64'),
   );
+}
+
+Future<Directory> _createEmptyUpdateStage(Directory parent) async {
+  final created = await parent.createTemp('.tr-pixiv-update-');
+  // createTemp creates the directory immediately. Leave only the unique path
+  // for the isolate so the final rename never has to replace a pre-existing
+  // target directory on Windows.
+  try {
+    await created.delete(recursive: true);
+    return Directory(created.path);
+  } catch (_) {
+    return created;
+  }
 }
 
 /// 在后台 isolate 中自动解压已下载的更新包，返回解压后的目录。
@@ -523,7 +731,18 @@ String extractAppUpdateArchive({
       throw const AppUpdateException('更新包里没有可解压的文件。');
     }
     if (target.existsSync()) target.deleteSync(recursive: true);
-    temp.renameSync(target.path);
+    Object? renameError;
+    for (var attempt = 0; attempt < 4; attempt++) {
+      try {
+        temp.renameSync(target.path);
+        renameError = null;
+        break;
+      } catch (error) {
+        renameError = error;
+        if (attempt < 3) sleep(Duration(milliseconds: 100 * (attempt + 1)));
+      }
+    }
+    if (renameError != null) throw renameError;
     return target.path;
   } on AppUpdateException {
     _cleanupDirectory(temp);
