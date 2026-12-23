@@ -37,8 +37,12 @@ struct Move {
 
 bool AllowedPath(const fs::path& path) {
   if (path == kProgram) return true;
-  if (!path.has_parent_path()) return path.extension() == L".dll";
-  return path.begin()->wstring() == L"data";
+  if (!path.has_parent_path()) {
+    return path.extension() == L".dll" || path == L"data" ||
+           path == L"licenses";
+  }
+  const auto root = path.begin()->wstring();
+  return root == L"data" || root == L"licenses";
 }
 
 bool ReplaceBundle(const fs::path& root, const fs::path& stage) {

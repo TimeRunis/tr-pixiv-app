@@ -1448,27 +1448,20 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
                     ],
                     if (downloading) ...[
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          const TrBusy(size: 16),
-                          const SizedBox(width: 8),
-                          TrText(
-                            controller.updateDownloadProgress != null
-                                ? '正在下载更新包 ${(controller.updateDownloadProgress! * 100).round()}%'
-                                : '正在下载更新包…',
-                            style: ui.caption,
-                          ),
-                        ],
+                      TrProgress(
+                        value: controller.updateDownloadProgress,
+                        label: '正在下载更新包',
                       ),
                     ],
                     if (extracting) ...[
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          const TrBusy(size: 16),
-                          const SizedBox(width: 8),
-                          TrText('正在解压更新包…', style: ui.caption),
-                        ],
+                      const TrProgress(label: '正在解压更新包'),
+                    ],
+                    if (controller.updateApplyError != null) ...[
+                      const SizedBox(height: 8),
+                      TrNotice(
+                        controller.updateApplyError!,
+                        tone: TrTone.danger,
                       ),
                     ],
                     if (controller.updateDownloadError != null) ...[
@@ -1507,7 +1500,6 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
                             '下载更新包',
                             style: TrButtonStyle.secondary,
                             icon: LucideIcons.download,
-                            loading: downloading,
                             onPressed: checking || downloading || extracting
                                 ? null
                                 : _download,

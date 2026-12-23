@@ -109,6 +109,7 @@ class AppController extends ChangeNotifier {
   double? _updateDownloadProgress;
   String? _updateError;
   String? _updateDownloadError;
+  String? _updateApplyError;
   String? _downloadedUpdatePath;
   String? _downloadedUpdateVersion;
   String? _extractedUpdatePath;
@@ -140,6 +141,7 @@ class AppController extends ChangeNotifier {
   double? get updateDownloadProgress => _updateDownloadProgress;
   String? get updateError => _updateError;
   String? get updateDownloadError => _updateDownloadError;
+  String? get updateApplyError => _updateApplyError;
   String? get downloadedUpdatePath => _downloadedUpdatePath;
   String? get downloadedUpdateVersion => _downloadedUpdateVersion;
   String? get extractedUpdatePath => _extractedUpdatePath;
@@ -383,6 +385,7 @@ class AppController extends ChangeNotifier {
           result.info == null ||
           result.info!.version != _downloadedUpdateVersion) {
         _updateDownloadError = null;
+        _updateApplyError = null;
         _updateExtractError = null;
         if (!result.hasUpdate) {
           _downloadedUpdatePath = null;
@@ -427,6 +430,7 @@ class AppController extends ChangeNotifier {
     _updateDownloading = true;
     _updateDownloadProgress = 0;
     _updateDownloadError = null;
+    _updateApplyError = null;
     _updateExtractError = null;
     _extractedUpdatePath = null;
     notifyListeners();
@@ -457,12 +461,18 @@ class AppController extends ChangeNotifier {
         _extractedUpdatePath = await extractor(info, path);
         if (replace && _extractedUpdatePath != null) {
           final applier = updateApplier ?? WindowsUpdate.apply;
-          await applier(_extractedUpdatePath!);
+          try {
+            await applier(_extractedUpdatePath!);
+          } on AppUpdateException catch (error) {
+            _updateApplyError = error.message;
+          } catch (error) {
+            _updateApplyError = '自动替换更新失败：$error';
+          }
         }
       } on AppUpdateException catch (error) {
         _updateExtractError = error.message;
-      } catch (_) {
-        _updateExtractError = '自动解压更新包失败，请手动解压：$path';
+      } catch (error) {
+        _updateExtractError = '自动解压更新包失败：$error\n请手动解压：$path';
       } finally {
         _updateExtracting = false;
       }
