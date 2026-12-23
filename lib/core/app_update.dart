@@ -626,6 +626,16 @@ Future<String> downloadAppUpdate({
 }
 
 Future<Directory> defaultUpdateDownloadDirectory() async {
+  if (Platform.isWindows) {
+    final root = File(Platform.resolvedExecutable).parent;
+    final installUpdates = Directory(p.join(root.path, 'updates'));
+    try {
+      await installUpdates.create(recursive: true);
+      return installUpdates;
+    } catch (_) {
+      // 安装目录不可写时继续使用用户数据目录，保证更新仍可下载。
+    }
+  }
   final support = await getApplicationSupportDirectory();
   return Directory(p.join(support.path, 'updates'));
 }
