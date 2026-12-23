@@ -44,6 +44,14 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS app without signing
+        env:
+          # Flutter forwards FLUTTER_XCODE_* values to every xcodebuild call,
+          # including the build-settings probe used before the archive build.
+          # Xcode 16+ otherwise asks for a development team even with
+          # flutter's --no-codesign flag.
+          FLUTTER_XCODE_CODE_SIGNING_ALLOWED: NO
+          FLUTTER_XCODE_CODE_SIGNING_REQUIRED: NO
+          FLUTTER_XCODE_CODE_SIGNING_IDENTITY: ""
         run: flutter build ios --release --no-codesign --split-debug-info=build/symbols/ios
 
       - name: Save debug symbols separately
