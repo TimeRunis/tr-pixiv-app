@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TimeRunis/tr-flutter-ui
-          ref: 3302340d8e8be7c8b4c58ea66c6a409715b9a73e
+          ref: 7a948c61d94c0a9bc6aec34c9bdac9bb379290b7
           path: .ci/tr-flutter-ui
 
       - name: Link UI framework at the local package path
