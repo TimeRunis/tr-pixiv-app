@@ -45,6 +45,12 @@ bool AllowedPath(const fs::path& path) {
   return root == L"data" || root == L"licenses";
 }
 
+bool IgnoredPath(const fs::path& path) {
+  const auto root = path.begin();
+  if (root == path.end()) return false;
+  return root->wstring() == L"previous" || root->wstring() == L"updates";
+}
+
 bool ReplaceBundle(const fs::path& root, const fs::path& stage) {
   const auto backup = stage / L"previous";
   std::vector<Move> moves;
@@ -62,10 +68,7 @@ bool ReplaceBundle(const fs::path& root, const fs::path& stage) {
     std::vector<fs::path> files;
     for (const auto& entry : fs::recursive_directory_iterator(stage)) {
       const auto path = entry.path().lexically_relative(stage);
-      if (path == L"previous" ||
-          path.wstring().rfind(L"previous\\", 0) == 0) {
-        continue;
-      }
+      if (IgnoredPath(path)) continue;
       if (IsLink(entry.path()) || !AllowedPath(path)) return false;
       if (entry.is_regular_file()) files.push_back(path);
     }

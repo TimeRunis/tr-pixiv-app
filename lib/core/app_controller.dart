@@ -114,6 +114,8 @@ class AppController extends ChangeNotifier {
   String? _downloadedUpdateVersion;
   String? _extractedUpdatePath;
   String? _updateExtractError;
+  DateTime? _lastUpdateProgressNotificationAt;
+  double? _lastNotifiedUpdateProgress;
   int _followRevision = 0;
 
   bool get initialized => _initialized;
@@ -429,6 +431,8 @@ class AppController extends ChangeNotifier {
     if (info == null || _updateResult?.hasUpdate != true) return;
     _updateDownloading = true;
     _updateDownloadProgress = 0;
+    _lastUpdateProgressNotificationAt = null;
+    _lastNotifiedUpdateProgress = null;
     _updateDownloadError = null;
     _updateApplyError = null;
     _updateExtractError = null;
@@ -437,10 +441,27 @@ class AppController extends ChangeNotifier {
     try {
       final downloader = updateDownloader ?? _downloadUpdateOverNetwork;
       final path = await downloader(info, (received, total) {
-        _updateDownloadProgress = total != null && total > 0
+        final progress = total != null && total > 0
             ? (received / total).clamp(0.0, 1.0).toDouble()
             : null;
-        notifyListeners();
+        _updateDownloadProgress = progress;
+        final now = DateTime.now();
+        final elapsed = _lastUpdateProgressNotificationAt == null
+            ? const Duration(days: 1)
+            : now.difference(_lastUpdateProgressNotificationAt!);
+        final changedEnough =
+            progress == null ||
+            _lastNotifiedUpdateProgress == null ||
+            progress >= 1 ||
+            (progress - _lastNotifiedUpdateProgress!).abs() >= 0.01;
+        // Download callbacks can arrive much faster than Flutter can paint.
+        // Throttle rebuilds while retaining the current value for the next
+        // state notification, so the native window remains responsive.
+        if (changedEnough && elapsed >= const Duration(milliseconds: 50)) {
+          _lastUpdateProgressNotificationAt = now;
+          _lastNotifiedUpdateProgress = progress;
+          notifyListeners();
+        }
       });
       _downloadedUpdatePath = path;
       _downloadedUpdateVersion = info.version;
