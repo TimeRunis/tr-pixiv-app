@@ -9,10 +9,11 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:flutter/services.dart';
 
 /// 与 pubspec.yaml 的 version 保持一致；自动 / 手动更新都以此为准。
-const appVersion = '1.0.1';
-const appBuildNumber = 4;
+const appVersion = '1.0.2';
+const appBuildNumber = 5;
 
 /// 更新只读取这个 GitHub 仓库的 Release，不再提供自定义更新源。
 const appUpdateRepository = 'TimeRunis/tr-pixiv-app';
@@ -23,6 +24,34 @@ const appUpdateApiUrl =
 
 const maxUpdateDownloadBytes = 512 * 1024 * 1024;
 const maxExtractedUpdateBytes = 1024 * 1024 * 1024;
+
+enum AppUpdateTarget { windows, android, ios }
+
+const _androidUpdateChannel = MethodChannel('app.trpixiv/update');
+
+Future<String?> readAndroidAbi() async {
+  try {
+    final value = await _androidUpdateChannel.invokeMethod<String>('getAbi');
+    return value?.trim().toLowerCase();
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> installAndroidUpdate(String path) async {
+  if (path.trim().isEmpty) {
+    throw const AppUpdateException('更新包路径为空，无法安装。');
+  }
+  try {
+    await _androidUpdateChannel.invokeMethod<void>('installApk', {
+      'path': path,
+    });
+  } on PlatformException catch (error) {
+    throw AppUpdateException(error.message ?? '无法打开 Android 安装程序。');
+  } catch (error) {
+    throw AppUpdateException('无法打开 Android 安装程序：$error');
+  }
+}
 
 /// Read the installed package version and fall back to the app's declared version.
 Future<String> readInstalledAppVersion() async {
@@ -138,10 +167,12 @@ int compareAppVersions(String a, String b) {
   return 0;
 }
 
-/// 解析 GitHub「获取最新 Release」API 的响应，选取 Windows ZIP 资产。
+/// 解析 GitHub「获取最新 Release」API 的响应，选取当前平台资产。
 AppUpdateInfo parseGithubReleaseInfo(
   Map<String, dynamic> json, {
   bool releasePageOnly = false,
+  AppUpdateTarget target = AppUpdateTarget.windows,
+  String? androidAbi,
 }) {
   final tag = _nonEmpty(json['tag_name'] ?? json['tagName']);
   if (tag == null) {
@@ -171,9 +202,16 @@ AppUpdateInfo parseGithubReleaseInfo(
       final asset = Map<String, dynamic>.from(raw);
       final name = _nonEmpty(asset['name'])?.toLowerCase() ?? '';
       final url = _nonEmpty(asset['browser_download_url']);
-      if (url == null || !name.endsWith('.zip')) continue;
+      if (url == null) continue;
+      final candidate = target == AppUpdateTarget.windows
+          ? name.endsWith('.zip')
+          : target == AppUpdateTarget.android &&
+                name.endsWith('.apk') &&
+                _androidAbiMatches(name, androidAbi);
+      if (!candidate) continue;
       fallback ??= asset;
-      if (name.contains('windows') ||
+      if (target == AppUpdateTarget.android ||
+          name.contains('windows') ||
           name.contains('win64') ||
           name.contains('win-')) {
         chosen = asset;
@@ -184,12 +222,18 @@ AppUpdateInfo parseGithubReleaseInfo(
   chosen ??= fallback;
   if (chosen == null) {
     throw AppUpdateException(
-      'GitHub Release v$version 没有提供 Windows 的 ZIP 更新包。',
+      target == AppUpdateTarget.android
+          ? 'GitHub Release v$version 没有提供当前 Android 架构的 APK 更新包。'
+          : 'GitHub Release v$version 没有提供 Windows 的 ZIP 更新包。',
     );
   }
   final downloadUrl = _nonEmpty(chosen['browser_download_url']);
   if (downloadUrl == null) {
-    throw const AppUpdateException('GitHub Release 的 ZIP 资产缺少下载地址。');
+    throw AppUpdateException(
+      target == AppUpdateTarget.android
+          ? 'GitHub Release 的 APK 资产缺少下载地址。'
+          : 'GitHub Release 的 ZIP 资产缺少下载地址。',
+    );
   }
   final digest = _nonEmpty(chosen['digest']);
   String? checksum;
@@ -211,6 +255,8 @@ Future<AppUpdateCheckResult> checkForAppUpdate({
   required http.Client client,
   String currentVersion = appVersion,
   bool releasePageOnly = false,
+  AppUpdateTarget target = AppUpdateTarget.windows,
+  String? androidAbi,
   Duration timeout = const Duration(seconds: 15),
 }) async {
   http.Response response;
@@ -265,13 +311,33 @@ Future<AppUpdateCheckResult> checkForAppUpdate({
       hasUpdate: false,
     );
   }
-  final info = parseGithubReleaseInfo(data, releasePageOnly: releasePageOnly);
+  final info = parseGithubReleaseInfo(
+    data,
+    releasePageOnly: releasePageOnly,
+    target: target,
+    androidAbi: androidAbi,
+  );
   return AppUpdateCheckResult(
     currentVersion: normalizeAppVersion(currentVersion),
     latestVersion: latestVersion,
     hasUpdate: true,
     info: info,
   );
+}
+
+bool _androidAbiMatches(String name, String? abi) {
+  final normalized = abi?.trim().toLowerCase();
+  if (normalized == null || normalized.isEmpty) return false;
+  final aliases = switch (normalized) {
+    'arm64-v8a' || 'aarch64' => const ['arm64-v8a', 'arm64', 'aarch64'],
+    'armeabi-v7a' ||
+    'armeabi' ||
+    'arm' => const ['armeabi-v7a', 'armeabi', 'armv7'],
+    'x86_64' || 'x86-64' || 'amd64' => const ['x86_64', 'x86-64', 'amd64'],
+    'x86' || 'i686' => const ['x86', 'i686'],
+    _ => [normalized],
+  };
+  return aliases.any(name.contains);
 }
 
 /// 下载 Release 里的 ZIP 更新包到指定目录，返回保存的完整路径。
@@ -374,6 +440,12 @@ Future<Directory> defaultUpdateDownloadDirectory() async {
 }
 
 Future<Directory> defaultUpdateExtractionDirectory(AppUpdateInfo info) async {
+  // Windows 的原生更新程序需要把暂存文件移动到当前程序目录。
+  // 放在同一磁盘可以避免跨卷移动失败，并让替换过程保持原子性。
+  if (Platform.isWindows) {
+    final root = File(Platform.resolvedExecutable).parent;
+    return root.createTemp('.tr-pixiv-update-');
+  }
   final support = await getApplicationSupportDirectory();
   return Directory(
     p.join(support.path, 'updates', 'TR-Pixiv-${info.version}-windows-x64'),

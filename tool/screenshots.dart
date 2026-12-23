@@ -136,6 +136,16 @@ void main() {
     await tester.pumpAndSettle();
     await _golden(tester, 'mobile-settings.png');
   });
+
+  testWidgets('mobile discover dark', (tester) async {
+    await _setSurface(tester, const Size(390, 844));
+    await _mount(
+      tester,
+      world,
+      extraPrefs: const {AppController.themeKey: 'dark'},
+    );
+    await _golden(tester, 'mobile-discover-dark.png');
+  });
 }
 
 Future<void> _setSurface(WidgetTester tester, Size size) async {

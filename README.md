@@ -48,7 +48,8 @@ fvm flutter run -d windows
 ```
 
 - **Windows** 需要 Visual Studio 的「使用 C++ 的桌面开发」工作负载。运行 `fvm flutter build windows --release` 构建发布版。
-- **Android** 需要 Android SDK 和 JDK 21。[Gradle 配置](android/app/build.gradle)会在配置阶段读取 `keys/key.properties`，请先配置自己的签名密钥，再运行 `fvm flutter build apk --release`。请勿提交密钥或密码。
+- **Android** 需要 Android SDK 和 JDK 21。[Gradle 配置](android/app/build.gradle)会在配置阶段读取 `keys/key.properties`，请先配置自己的签名密钥。直接分发时运行 `fvm flutter build apk --release` 可得到仅含 arm64-v8a 的小包，发布全部架构时运行 `fvm flutter build apk --release --split-per-abi`，分别上传 `app-arm64-v8a-release.apk`、`app-armeabi-v7a-release.apk` 和 `app-x86_64-release.apk`。请勿提交密钥或密码。
+- Android 更新检查会按设备 ABI 选择对应 APK。Release 中需要保留上述三个架构文件，并使用同一签名密钥，系统安装更新时才会接受新包。
 - **iOS** 需要 macOS 和 Xcode。未签名 IPA 的打包步骤见 [iOS 构建工作流](.github/workflows/ios-release-ipa.yml)。
 
 ---

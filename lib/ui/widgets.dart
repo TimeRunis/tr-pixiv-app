@@ -127,6 +127,29 @@ class _ImageFallback extends StatelessWidget {
   );
 }
 
+/// 与封面使用同一个卡片实例，避免同一画师的多张卡片共用 Hero 标签。
+class ArtworkHero extends StatelessWidget {
+  const ArtworkHero.title(this.artwork, {super.key, required this.child})
+    : _part = 'title';
+  const ArtworkHero.avatar(this.artwork, {super.key, required this.child})
+    : _part = 'avatar';
+  const ArtworkHero.name(this.artwork, {super.key, required this.child})
+    : _part = 'name';
+
+  final Artwork artwork;
+  final String _part;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Hero(
+    tag: (artwork, _part),
+    child: DefaultTextStyle(
+      style: DefaultTextStyle.of(context).style,
+      child: child,
+    ),
+  );
+}
+
 class ArtworkCard extends StatelessWidget {
   const ArtworkCard({
     super.key,
@@ -245,15 +268,18 @@ class ArtworkCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TrText(
-                  artwork.displayTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: ui.ink,
-                    fontSize: compact ? 13 : 14,
-                    fontWeight: FontWeight.w600,
-                    height: 1.35,
+                ArtworkHero.title(
+                  artwork,
+                  child: TrText(
+                    artwork.displayTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: ui.ink,
+                      fontSize: compact ? 13 : 14,
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -269,21 +295,27 @@ class ArtworkCard extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(8),
                   backgroundColor: Colors.transparent,
-                  title: TrText(
-                    artwork.displayAuthor,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: ui.muted),
+                  title: ArtworkHero.name(
+                    artwork,
+                    child: TrText(
+                      artwork.displayAuthor,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: ui.muted),
+                    ),
                   ),
-                  leading: TrAvatar(
-                    artwork.displayAuthor,
-                    size: 18,
-                    image: avatarUrl.isEmpty
-                        ? null
-                        : PixivCacheImage(
-                            avatarUrl,
-                            imageService: AppScope.read(context).imageService,
-                          ),
+                  leading: ArtworkHero.avatar(
+                    artwork,
+                    child: TrAvatar(
+                      artwork.displayAuthor,
+                      size: 18,
+                      image: avatarUrl.isEmpty
+                          ? null
+                          : PixivCacheImage(
+                              avatarUrl,
+                              imageService: AppScope.read(context).imageService,
+                            ),
+                    ),
                   ),
                   trailing: cardMetric > 0
                       ? Row(

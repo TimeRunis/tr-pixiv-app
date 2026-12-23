@@ -92,6 +92,28 @@ void main() {
     );
   });
 
+  test('Android 更新按设备 ABI 选择 APK', () {
+    final info = parseGithubReleaseInfo(
+      {
+        'tag_name': 'v1.3.0',
+        'assets': [
+          {
+            'name': 'TR-Pixiv-1.3.0-android-x86_64.apk',
+            'browser_download_url': 'https://example.com/x86.apk',
+          },
+          {
+            'name': 'TR-Pixiv-1.3.0-android-arm64-v8a.apk',
+            'browser_download_url': 'https://example.com/arm64.apk',
+          },
+        ],
+      },
+      target: AppUpdateTarget.android,
+      androidAbi: 'arm64-v8a',
+    );
+    expect(info.fileName, contains('arm64-v8a'));
+    expect(info.downloadUrl, 'https://example.com/arm64.apk');
+  });
+
   test('只通过固定的 GitHub Release API 检查更新', () async {
     late http.Request captured;
     final client = MockClient((request) async {

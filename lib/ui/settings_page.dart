@@ -1301,6 +1301,13 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
     }
   }
 
+  Future<void> _installDownloaded() async {
+    await widget.controller.installDownloadedUpdate();
+    if (!mounted) return;
+    final error = widget.controller.updateDownloadError;
+    if (error != null) showTrToast(context, error);
+  }
+
   Future<void> _openUrl(String url) async {
     try {
       final ok = await launchUrl(
@@ -1324,6 +1331,7 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
     final ui = context.ui;
     final controller = widget.controller;
     final isWindows = defaultTargetPlatform == TargetPlatform.windows;
+    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
     final result = controller.updateResult;
     final info = result?.info;
     final checking = controller.updateChecking;
@@ -1342,12 +1350,14 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (isWindows) ...[
+          if (isWindows || isAndroid) ...[
             TrMenuRow(
               '自动下载更新',
               leading: const Icon(LucideIcons.download, size: 18),
               subtitle: TrText(
-                '发现新版本后自动下载并解压更新包；完成后仍需你手动退出应用并替换文件。',
+                isWindows
+                    ? '发现新版本后自动下载、替换并重启 Windows 应用。'
+                    : '发现新版本后自动下载，并打开 Android 安装程序。',
                 style: ui.caption,
               ),
               trailing: Switch(
@@ -1509,12 +1519,22 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
                             icon: LucideIcons.folderOpen,
                             onPressed: _openExtractedFolder,
                           ),
-                        if (downloadedPath != null)
+                        if (downloadedPath != null && isWindows)
                           TrButton(
                             '打开更新包文件夹',
                             style: TrButtonStyle.secondary,
                             icon: LucideIcons.folderOpen,
                             onPressed: _openDownloadedFolder,
+                          ),
+                        if (downloadedPath != null && isAndroid)
+                          TrButton(
+                            controller.updateInstalling ? '正在打开安装程序…' : '安装更新',
+                            style: TrButtonStyle.primary,
+                            icon: LucideIcons.packageOpen,
+                            loading: controller.updateInstalling,
+                            onPressed: controller.updateInstalling
+                                ? null
+                                : _installDownloaded,
                           ),
                         if (info != null)
                           TrButton(
@@ -1546,7 +1566,7 @@ class _UpdateSettingsCardState extends State<_UpdateSettingsCard> {
                 ),
                 const SizedBox(height: 4),
                 TrText(
-                  '更新版本来自此 GitHub Release。Windows 可下载 ZIP 更新包，iOS 和 Android 从发布页查看安装包。检查与下载使用当前代理。',
+                  '更新版本来自此 GitHub Release。Windows 下载 ZIP，Android 按设备架构下载 APK，iOS 从发布页查看安装包。检查与下载使用当前代理。',
                   style: ui.caption.copyWith(height: 1.5),
                 ),
                 const SizedBox(height: 8),

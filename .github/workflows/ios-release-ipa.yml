@@ -6,7 +6,7 @@ on:
       release_tag:
         description: Existing GitHub Release tag to receive the IPA
         required: true
-        default: v1.0.1
+        default: v1.0.2
         type: string
 
 permissions:
@@ -44,7 +44,14 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS app without signing
-        run: flutter build ios --release --no-codesign
+        run: flutter build ios --release --no-codesign --split-debug-info=build/symbols/ios
+
+      - name: Save debug symbols separately
+        uses: actions/upload-artifact@v4
+        with:
+          name: TR-Pixiv-${{ inputs.release_tag }}-ios-symbols
+          path: build/symbols/ios/
+          retention-days: 30
 
       - name: Package unsigned IPA
         id: package
@@ -54,7 +61,7 @@ jobs:
           IPA_PATH="build/ios/ipa/TR-Pixiv-${VERSION}-ios-unsigned.ipa"
           mkdir -p build/ios/ipa/Payload
           ditto build/ios/iphoneos/Runner.app build/ios/ipa/Payload/Runner.app
-          (cd build/ios/ipa && zip -qry "${IPA_PATH##*/}" Payload)
+          (cd build/ios/ipa && zip -9qry "${IPA_PATH##*/}" Payload)
           test -f "$IPA_PATH"
           unzip -l "$IPA_PATH" | grep -q 'Payload/Runner.app/Info.plist'
           echo "ipa_path=$IPA_PATH" >> "$GITHUB_OUTPUT"

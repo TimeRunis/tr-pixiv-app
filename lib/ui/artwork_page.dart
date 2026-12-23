@@ -14,9 +14,12 @@ import 'package:flutter/gestures.dart'
         kPrimaryMouseButton;
 import 'package:flutter/foundation.dart'
     show compute, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, SystemChrome, SystemUiMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:window_manager/window_manager.dart' show Window, WindowManager;
 
 import '../app.dart';
 import '../core/formatters.dart';
@@ -47,7 +50,7 @@ class ArtworkPage extends StatefulWidget {
 }
 
 class _ArtworkPageState extends State<ArtworkPage> {
-  bool get _usesMobileSharing =>
+  bool get _isMobile =>
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
 
@@ -72,6 +75,10 @@ class _ArtworkPageState extends State<ArtworkPage> {
   bool _ugoiraControlsVisible = false;
   bool _imageControlsVisible = false;
   bool _imageBusy = false;
+  LocalHistoryEntry? _fullScreenEntry;
+  Window? _fullScreenWindow;
+  bool get _fullScreen => _fullScreenEntry != null;
+  final _viewerKey = GlobalKey();
   int? _zoomedPageIndex;
   int? _imageDragPointer;
   bool _imagePageDragging = false;
@@ -112,6 +119,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
 
   @override
   void dispose() {
+    if (_fullScreen) _restoreSystemUi();
     _frameTimer?.cancel();
     _pageController.dispose();
     _pagePreviewScrollController.dispose();
@@ -422,6 +430,57 @@ class _ArtworkPageState extends State<ArtworkPage> {
     setState(() => _imageControlsVisible = !_imageControlsVisible);
   }
 
+  void _toggleFullScreen() {
+    if (_fullScreen) {
+      _fullScreenEntry!.remove();
+      return;
+    }
+    // 在同一路由中展开画面，系统返回键和鼠标侧键会先退出全屏。
+    final entry = LocalHistoryEntry(
+      onRemove: () {
+        if (!mounted) return;
+        _restoreSystemUi();
+        setState(() {
+          _fullScreenEntry = null;
+          _zoomedPageIndex = null;
+        });
+      },
+    );
+    ModalRoute.of(context)!.addLocalHistoryEntry(entry);
+    setState(() {
+      _fullScreenEntry = entry;
+      _zoomedPageIndex = null;
+    });
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      try {
+        final window = WindowManager.instance.getCurrent();
+        if (window != null && !window.isFullScreen) {
+          window.isFullScreen = true;
+          _fullScreenWindow = window;
+        }
+      } catch (_) {
+        // 原生窗口不可用时仍可在应用内铺满画面。
+      }
+    } else if (_isMobile) {
+      unawaited(
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
+      );
+    }
+  }
+
+  void _restoreSystemUi() {
+    if (_fullScreenWindow != null) {
+      try {
+        _fullScreenWindow!.isFullScreen = false;
+      } catch (_) {
+        // 窗口可能已经关闭。
+      }
+      _fullScreenWindow = null;
+    } else if (_isMobile) {
+      unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    }
+  }
+
   Future<({String url, Uint8List bytes})> _loadBestCurrentImage() async {
     if (_pages.isEmpty || _pageIndex < 0 || _pageIndex >= _pages.length) {
       throw Exception('当前没有可用的图片页面。');
@@ -590,7 +649,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
         ),
       ),
       menuChildren: [
-        if (!_usesMobileSharing)
+        if (!_isMobile)
           _imageContextMenuItem(
             icon: LucideIcons.copy,
             label: '复制图片',
@@ -1006,6 +1065,22 @@ class _ArtworkPageState extends State<ArtworkPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_fullScreen) {
+      return CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape):
+              _fullScreenEntry!.remove,
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            key: const ValueKey('artwork-fullscreen'),
+            backgroundColor: _viewerBackground,
+            body: SafeArea(child: _buildViewer(context)),
+          ),
+        ),
+      );
+    }
     final ui = context.ui;
     final detail = _detail;
     final title =
@@ -1058,6 +1133,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
                   620.0,
                 );
                 return CustomScrollView(
+                  key: const PageStorageKey('artwork-detail'),
                   slivers: [
                     SliverToBoxAdapter(
                       child: SizedBox(
@@ -1082,6 +1158,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
   }
 
   Widget _buildViewer(BuildContext context) => ColoredBox(
+    key: _viewerKey,
     color: _viewerBackground,
     child: Stack(fit: StackFit.expand, children: [_buildStage(context)]),
   );
@@ -1179,6 +1256,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
               onPointerUp: _onImagePointerUp,
               onPointerCancel: _onImagePointerCancel,
               child: PageView.builder(
+                key: const PageStorageKey('artwork-pages'),
                 controller: _pageController,
                 itemCount: _pages.length,
                 allowImplicitScrolling: true,
@@ -1187,21 +1265,29 @@ class _ArtworkPageState extends State<ArtworkPage> {
                   _pageIndex = index;
                   _zoomedPageIndex = null;
                 }),
-                itemBuilder: (context, index) => _ZoomablePage(
-                  key: ValueKey(
-                    'page-$index-'
-                    '${_useOriginalForPage(index) ? 'original' : 'regular'}',
-                  ),
-                  page: _pages[index],
-                  pageIndex: index,
-                  highQuality: _useOriginalForPage(index),
-                  active: index == _pageIndex,
-                  fallbackUrl: index == 0 && detail.regularUrl.isNotEmpty
-                      ? detail.regularUrl
-                      : null,
-                  thumbnailUrl: index == 0 ? firstPageThumbnail : null,
-                  onZoomChanged: (zoomed) => _onPageZoomChanged(index, zoomed),
-                ),
+                itemBuilder: (context, index) {
+                  final page = _pages[index];
+                  final original = _useOriginalForPage(index);
+                  return _ZoomableMedia(
+                    key: ValueKey(
+                      'page-$index-${original ? 'original' : 'regular'}',
+                    ),
+                    active: index == _pageIndex,
+                    fullScreen: _fullScreen,
+                    onZoomChanged: (zoomed) =>
+                        _onPageZoomChanged(index, zoomed),
+                    child: _ProgressiveArtworkImage(
+                      primaryUrl: original ? page.original : page.regular,
+                      placeholderUrl: page.regular.isNotEmpty
+                          ? page.regular
+                          : index == 0
+                          ? detail.regularUrl
+                          : '',
+                      thumbnailUrl: index == 0 ? firstPageThumbnail : '',
+                      pageIndex: index,
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -1224,7 +1310,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
                             tooltip: '转发图片…',
                             onTap: _shareCurrentImage,
                           ),
-                          if (!_usesMobileSharing)
+                          if (!_isMobile)
                             _DarkIconButton(
                               icon: LucideIcons.copy,
                               tooltip: '复制图片',
@@ -1239,90 +1325,115 @@ class _ArtworkPageState extends State<ArtworkPage> {
                       ),
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 110,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.black.withValues(alpha: 0.58),
-                      ],
-                    ),
+            _buildViewerControls(
+              leading:
+                  _pageHasQualityChoice(_pageIndex) &&
+                      !_cachedOriginalPageIndexes.contains(_pageIndex)
+                  ? _DarkPill(
+                      key: const ValueKey('image-controls'),
+                      child: _DarkIconButton(
+                        icon: _originalQuality
+                            ? LucideIcons.scan
+                            : LucideIcons.image,
+                        tooltip: _originalQuality
+                            ? '当前为原图，点击切换为 1200px 标准图'
+                            : '当前为标准图，点击加载原图',
+                        onTap: () => setState(() {
+                          _originalQuality = !_originalQuality;
+                          _zoomedPageIndex = null;
+                        }),
+                        trailingLabel: _originalQuality ? '原图' : '标准',
+                      ),
+                    )
+                  : null,
+              center: _pages.length > 1
+                  ? _DarkPill(
+                      key: const ValueKey('image-page-controls'),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _DarkIconButton(
+                            icon: LucideIcons.chevronLeft,
+                            tooltip: '上一页',
+                            onTap: _pageIndex > 0
+                                ? () => _goToPage(_pageIndex - 1)
+                                : null,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: TrText(
+                              '${_pageIndex + 1} / ${_pages.length}',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                          _DarkIconButton(
+                            icon: LucideIcons.chevronRight,
+                            tooltip: '下一页',
+                            onTap: _pageIndex < _pages.length - 1
+                                ? () => _goToPage(_pageIndex + 1)
+                                : null,
+                          ),
+                        ],
+                      ),
+                    )
+                  : null,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildViewerControls({Widget? leading, Widget? center}) {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0x94000000)],
                   ),
                 ),
               ),
             ),
-            if (_pageHasQualityChoice(_pageIndex) &&
-                !_cachedOriginalPageIndexes.contains(_pageIndex))
-              Positioned(
-                left: 14,
-                bottom: 14,
-                child: _DarkPill(
-                  key: const ValueKey('image-controls'),
-                  child: _DarkIconButton(
-                    icon: _originalQuality
-                        ? LucideIcons.scan
-                        : LucideIcons.image,
-                    tooltip: _originalQuality
-                        ? '当前为原图，点击切换为 1200px 标准图'
-                        : '当前为标准图，点击加载原图',
-                    onTap: () => setState(() {
-                      _originalQuality = !_originalQuality;
-                      _zoomedPageIndex = null;
-                    }),
-                    trailingLabel: _originalQuality ? '原图' : '标准',
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 42, 14, 14),
+            child: Row(
+              spacing: 8,
+              children: [
+                ?leading,
+                Expanded(
+                  child: Center(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: center),
                   ),
                 ),
-              ),
-            if (_pages.length > 1)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 14,
-                child: Center(
-                  child: _DarkPill(
-                    key: const ValueKey('image-page-controls'),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _DarkIconButton(
-                          icon: LucideIcons.chevronLeft,
-                          tooltip: '上一页',
-                          onTap: _pageIndex > 0
-                              ? () => _goToPage(_pageIndex - 1)
-                              : null,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: TrText(
-                            '${_pageIndex + 1} / ${_pages.length}',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ),
-                        _DarkIconButton(
-                          icon: LucideIcons.chevronRight,
-                          tooltip: '下一页',
-                          onTap: _pageIndex < _pages.length - 1
-                              ? () => _goToPage(_pageIndex + 1)
-                              : null,
-                        ),
-                      ],
-                    ),
+                Material(
+                  color: _darkPillColor,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: TrToolButton(
+                    key: const ValueKey('artwork-fullscreen-toggle'),
+                    _fullScreen ? LucideIcons.minimize : LucideIcons.maximize,
+                    _fullScreen ? '退出全屏' : '全屏预览',
+                    _toggleFullScreen,
+                    foregroundColor: Colors.white,
                   ),
                 ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -1406,91 +1517,68 @@ class _ArtworkPageState extends State<ArtworkPage> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Center(
-              child: Image.memory(
-                key: const ValueKey('ugoira-frame'),
-                frame.bytes,
-                fit: BoxFit.contain,
-                gaplessPlayback: true,
-                filterQuality: FilterQuality.medium,
-                semanticLabel: 'Ugoira 第 ${_frameIndex + 1} 帧',
-                errorBuilder: (_, _, _) => const _ViewerMessage(
-                  icon: LucideIcons.imageOff,
-                  title: '无法显示这一帧',
-                  detail: '请重试加载动图。',
+            _ZoomableMedia(
+              fullScreen: _fullScreen,
+              child: Center(
+                child: Image.memory(
+                  key: const ValueKey('ugoira-frame'),
+                  frame.bytes,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.medium,
+                  semanticLabel: 'Ugoira 第 ${_frameIndex + 1} 帧',
+                  errorBuilder: (_, _, _) => const _ViewerMessage(
+                    icon: LucideIcons.imageOff,
+                    title: '无法显示这一帧',
+                    detail: '请重试加载动图。',
+                  ),
                 ),
               ),
             ),
-            if (_ugoiraControlsVisible) ...[
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 110,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.58),
-                        ],
+            if (_ugoiraControlsVisible)
+              _buildViewerControls(
+                center: _DarkPill(
+                  key: const ValueKey('ugoira-controls'),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _DarkIconButton(
+                        icon: _playing ? LucideIcons.pause : LucideIcons.play,
+                        tooltip: _playing ? '暂停动图' : '播放动图',
+                        onTap: _togglePlay,
                       ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 14,
-                child: Center(
-                  child: _DarkPill(
-                    key: const ValueKey('ugoira-controls'),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _DarkIconButton(
-                          icon: _playing ? LucideIcons.pause : LucideIcons.play,
-                          tooltip: _playing ? '暂停动图' : '播放动图',
-                          onTap: _togglePlay,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: TrText(
-                            '${_frameIndex + 1} / ${package.frameCount}',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: TrText(
+                          '${_frameIndex + 1} / ${package.frameCount}',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
-                        const SizedBox(width: 2),
-                        Container(
-                          width: 1,
-                          height: 16,
-                          color: Colors.white.withValues(alpha: 0.18),
-                        ),
-                        const SizedBox(width: 4),
-                        _DarkIconButton(
-                          tooltip: '切换播放速度',
-                          onTap: _cycleSpeed,
-                          trailingLabel: _speedLabel,
-                        ),
-                        _DarkIconButton(
-                          icon: LucideIcons.download,
-                          tooltip: '导出或转发此动图',
-                          onTap: _ugoiraComplete ? _openExport : null,
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 2),
+                      Container(
+                        width: 1,
+                        height: 16,
+                        color: Colors.white.withValues(alpha: 0.18),
+                      ),
+                      const SizedBox(width: 4),
+                      _DarkIconButton(
+                        tooltip: '切换播放速度',
+                        onTap: _cycleSpeed,
+                        trailingLabel: _speedLabel,
+                      ),
+                      _DarkIconButton(
+                        icon: LucideIcons.download,
+                        tooltip: '导出或转发此动图',
+                        onTap: _ugoiraComplete ? _openExport : null,
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
           ],
         ),
       ),
@@ -1514,91 +1602,98 @@ class _ArtworkPageState extends State<ArtworkPage> {
                 ),
               ),
             ),
-            TrText('${_pageIndex + 1} / ${_pages.length}', style: ui.caption),
+            if (_pages.isNotEmpty)
+              TrText('${_pageIndex + 1} / ${_pages.length}', style: ui.caption),
           ],
         ),
         const SizedBox(height: 9),
-        Listener(
-          onPointerSignal: _onPagePreviewPointerSignal,
-          child: ScrollConfiguration(
-            behavior: ScrollConfiguration.of(context).copyWith(
-              dragDevices: {
-                ...ScrollConfiguration.of(context).dragDevices,
-                PointerDeviceKind.mouse,
-              },
-            ),
-            child: SizedBox(
-              height: 82,
-              child: ListView.separated(
-                key: const ValueKey('artwork-page-previews'),
-                controller: _pagePreviewScrollController,
-                scrollDirection: Axis.horizontal,
-                itemCount: _pages.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final page = _pages[index];
-                  final selected = index == _pageIndex;
-                  return Semantics(
-                    button: true,
-                    selected: selected,
-                    label: '第 ${index + 1} 页预览',
-                    child: GestureDetector(
-                      key: ValueKey('artwork-page-preview-$index'),
-                      onTap: () => _goToPage(index),
-                      child: AnimatedContainer(
-                        duration: context.feedbackTime,
-                        width: 62,
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          color: selected ? context.accent : ui.soft,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: selected ? context.accent : ui.line,
-                            width: selected ? 2 : 1,
+        if (_pages.isEmpty)
+          const TrSkeleton(height: 82)
+        else
+          Listener(
+            key: const PageStorageKey('artwork-thumbnails'),
+            onPointerSignal: _onPagePreviewPointerSignal,
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(
+                dragDevices: {
+                  ...ScrollConfiguration.of(context).dragDevices,
+                  PointerDeviceKind.mouse,
+                },
+              ),
+              child: SizedBox(
+                height: 82,
+                child: ListView.separated(
+                  key: const ValueKey('artwork-page-previews'),
+                  controller: _pagePreviewScrollController,
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _pages.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final page = _pages[index];
+                    final selected = index == _pageIndex;
+                    return Semantics(
+                      button: true,
+                      selected: selected,
+                      label: '第 ${index + 1} 页预览',
+                      child: GestureDetector(
+                        key: ValueKey('artwork-page-preview-$index'),
+                        onTap: () => _goToPage(index),
+                        child: AnimatedContainer(
+                          duration: context.feedbackTime,
+                          width: 62,
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: selected ? context.accent : ui.soft,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: selected ? context.accent : ui.line,
+                              width: selected ? 2 : 1,
+                            ),
                           ),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(7),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              PixivNetworkImage(
-                                page.thumbnail,
-                                fit: BoxFit.cover,
-                              ),
-                              Align(
-                                alignment: Alignment.bottomRight,
-                                child: Container(
-                                  margin: const EdgeInsets.all(3),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.68),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: TrText(
-                                    '${index + 1}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(7),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                PixivNetworkImage(
+                                  page.thumbnail,
+                                  fit: BoxFit.cover,
+                                ),
+                                Align(
+                                  alignment: Alignment.bottomRight,
+                                  child: Container(
+                                    margin: const EdgeInsets.all(3),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.68,
+                                      ),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: TrText(
+                                      '${index + 1}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -1644,101 +1739,107 @@ class _ArtworkPageState extends State<ArtworkPage> {
     );
   }
 
+  Widget _buildAuthorRow(BuildContext context, Artwork artwork) {
+    final ui = context.ui;
+    final preview = widget.preview;
+    final source = preview ?? artwork;
+    final sameAuthor = preview?.authorId == artwork.authorId;
+    final avatarUrl = [
+      _authorProfile?.avatarUrl,
+      artwork.authorAvatarUrl,
+      if (sameAuthor) preview?.authorAvatarUrl,
+    ].whereType<String>().where((url) => url.isNotEmpty).firstOrNull;
+    final name =
+        [
+          artwork.authorName,
+          _authorProfile?.name,
+          if (sameAuthor) preview?.authorName,
+        ].whereType<String>().where((name) => name.isNotEmpty).firstOrNull ??
+        '未知画师';
+    final author = TrRow(
+      key: const ValueKey('artwork-author-link'),
+      backgroundColor: Colors.transparent,
+      onTap: artwork.authorId.isEmpty
+          ? null
+          : () => openAuthorPage(
+              context,
+              authorId: artwork.authorId,
+              authorName: name,
+              authorAvatarUrl: avatarUrl,
+            ),
+      leading: ArtworkHero.avatar(
+        source,
+        child: TrAvatar(
+          name,
+          size: 42,
+          image: avatarUrl == null
+              ? null
+              : PixivCacheImage(
+                  avatarUrl,
+                  imageService: AppScope.read(context).imageService,
+                ),
+        ),
+      ),
+      title: ArtworkHero.name(
+        source,
+        child: TrText(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+            color: ui.ink,
+          ),
+        ),
+      ),
+      subtitle: TrText(
+        [
+          if (artwork.createDate != null) formatDate(artwork.createDate),
+          'pixiv #${artwork.id}',
+        ].join(' · '),
+        style: ui.caption,
+      ),
+      trailing: artwork.authorId.isEmpty
+          ? null
+          : const TrIcon(LucideIcons.chevronRight),
+    );
+    if (artwork.authorId.isEmpty) return author;
+    final follow = _detail == null
+        ? const TrSkeleton(width: 74, height: 36)
+        : _buildAuthorFollowButton(artwork.authorId);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 320 ||
+            MediaQuery.textScalerOf(context).scale(15) > 18) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [author, const SizedBox(height: 8), follow],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: author),
+            const SizedBox(width: 8),
+            follow,
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildInfoPanel(BuildContext context, {required bool scrollable}) {
     final ui = context.ui;
     final detail = _detail;
+    final preview = detail?.artwork ?? widget.preview;
     final Widget content;
     if (detail == null) {
-      content = const _InfoSkeleton();
+      content = _InfoSkeleton(showHeader: preview == null);
     } else {
       final artwork = detail.artwork;
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!artwork.isUgoira && _pages.length > 1) ...[
-            _buildPagePreviewStrip(context),
-            const SizedBox(height: 20),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  key: const ValueKey('artwork-author-link'),
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: artwork.authorId.isEmpty
-                      ? null
-                      : () => openAuthorPage(
-                          context,
-                          authorId: artwork.authorId,
-                          authorName: artwork.authorName,
-                          authorAvatarUrl: artwork.authorAvatarUrl,
-                        ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        TrAvatar(
-                          artwork.displayAuthor,
-                          size: 42,
-                          image: artwork.authorAvatarUrl.isEmpty
-                              ? null
-                              : PixivCacheImage(
-                                  artwork.authorAvatarUrl,
-                                  imageService: AppScope.read(context)
-                                      .imageService,
-                                ),
-                        ),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              TrText(
-                                artwork.displayAuthor,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: ui.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              TrText(
-                                [
-                                  if (artwork.createDate != null)
-                                    formatDate(artwork.createDate),
-                                  'pixiv #${artwork.id}',
-                                ].join(' · '),
-                                style: ui.caption,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (artwork.authorId.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                _buildAuthorFollowButton(artwork.authorId),
-                const SizedBox(width: 4),
-              ],
-              Icon(LucideIcons.chevronRight, size: 18, color: ui.muted),
-            ],
-          ),
-          const SizedBox(height: 18),
-          TrText(
-            artwork.displayTitle,
-            style: TextStyle(
-              color: ui.ink,
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
-              height: 1.35,
-              letterSpacing: -0.3,
-            ),
-          ),
           if (detail.seriesTitle != null) ...[
             const SizedBox(height: 6),
             TrText('系列 · ${detail.seriesTitle}', style: ui.caption),
@@ -1969,44 +2070,70 @@ class _ArtworkPageState extends State<ArtworkPage> {
       );
     }
 
+    // 第一帧就用卡片数据提供 Hero 终点，加载完成后只更新内容。
+    final panel = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (preview != null) ...[
+          if (!preview.isUgoira &&
+              (_pages.length > 1 ||
+                  ((_loading || _mediaLoading) && preview.pageCount > 1))) ...[
+            _buildPagePreviewStrip(context),
+            const SizedBox(height: 20),
+          ],
+          _buildAuthorRow(context, preview),
+          const SizedBox(height: 18),
+          ArtworkHero.title(
+            widget.preview ?? preview,
+            child: TrText(
+              preview.displayTitle,
+              style: TextStyle(
+                color: ui.ink,
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ),
+        ],
+        content,
+      ],
+    );
     if (scrollable) {
       return SingleChildScrollView(
+        key: const PageStorageKey('artwork-info'),
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
-        child: content,
+        child: panel,
       );
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 32),
-      child: content,
+      child: panel,
     );
   }
 }
 
-class _ZoomablePage extends StatefulWidget {
-  const _ZoomablePage({
+class _ZoomableMedia extends StatefulWidget {
+  const _ZoomableMedia({
     super.key,
-    required this.page,
-    required this.pageIndex,
-    required this.highQuality,
-    required this.active,
-    this.fallbackUrl,
-    this.thumbnailUrl,
+    required this.child,
+    required this.fullScreen,
+    this.active = true,
     this.onZoomChanged,
   });
 
-  final ArtworkPageImage page;
-  final int pageIndex;
-  final bool highQuality;
+  final Widget child;
+  final bool fullScreen;
   final bool active;
-  final String? fallbackUrl;
-  final String? thumbnailUrl;
   final ValueChanged<bool>? onZoomChanged;
 
   @override
-  State<_ZoomablePage> createState() => _ZoomablePageState();
+  State<_ZoomableMedia> createState() => _ZoomableMediaState();
 }
 
-class _ZoomablePageState extends State<_ZoomablePage> {
+class _ZoomableMediaState extends State<_ZoomableMedia> {
+  Offset _doubleTapPosition = Offset.zero;
   final TransformationController _transform = TransformationController();
   bool _zoomed = false;
 
@@ -2017,9 +2144,10 @@ class _ZoomablePageState extends State<_ZoomablePage> {
   }
 
   @override
-  void didUpdateWidget(covariant _ZoomablePage oldWidget) {
+  void didUpdateWidget(covariant _ZoomableMedia oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.active && !widget.active) {
+    if (oldWidget.fullScreen != widget.fullScreen ||
+        (oldWidget.active && !widget.active)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _resetZoom();
       });
@@ -2051,32 +2179,35 @@ class _ZoomablePageState extends State<_ZoomablePage> {
     super.dispose();
   }
 
+  void _toggleZoom() {
+    if (_zoomed) {
+      _resetZoom();
+      return;
+    }
+    // 放大两倍，保持双击位置下的像素不动。
+    _transform.value = Matrix4.identity()
+      ..translateByDouble(-_doubleTapPosition.dx, -_doubleTapPosition.dy, 0, 1)
+      ..scaleByDouble(2, 2, 1, 1);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final primary = widget.highQuality
-        ? widget.page.original
-        : widget.page.regular;
-    final placeholder = widget.page.regular.isNotEmpty
-        ? widget.page.regular
-        : widget.fallbackUrl;
-    return InteractiveViewer(
+    final viewer = InteractiveViewer(
       transformationController: _transform,
       minScale: 1,
       maxScale: 5,
       panEnabled: _zoomed,
-      scaleEnabled: true,
-      clipBehavior: Clip.hardEdge,
+      trackpadScrollCausesScale: widget.fullScreen,
       child: Listener(
-        onPointerSignal: _consumePreviewMouseWheel,
-        child: SizedBox.expand(
-          child: _ProgressiveArtworkImage(
-            primaryUrl: primary,
-            placeholderUrl: placeholder ?? '',
-            thumbnailUrl: widget.thumbnailUrl ?? '',
-            pageIndex: widget.pageIndex,
-          ),
-        ),
+        onPointerSignal: widget.fullScreen ? null : _consumePreviewMouseWheel,
+        child: SizedBox.expand(child: widget.child),
       ),
+    );
+    if (!widget.fullScreen) return viewer;
+    return GestureDetector(
+      onDoubleTapDown: (details) => _doubleTapPosition = details.localPosition,
+      onDoubleTap: _toggleZoom,
+      child: viewer,
     );
   }
 }
@@ -2399,58 +2530,64 @@ class _ExpandableCaptionState extends State<_ExpandableCaption> {
 }
 
 class _InfoSkeleton extends StatelessWidget {
-  const _InfoSkeleton();
+  const _InfoSkeleton({required this.showHeader});
+
+  final bool showHeader;
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        children: [
-          TrSkeleton(width: 42, height: 42, radius: 21),
-          SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TrSkeleton(width: 100, height: 13),
-                SizedBox(height: 8),
-                TrSkeleton(width: 160, height: 10),
-              ],
+      if (showHeader) ...const [
+        Row(
+          children: [
+            TrSkeleton(width: 42, height: 42, radius: 21),
+            SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TrSkeleton(width: 100, height: 13),
+                  SizedBox(height: 8),
+                  TrSkeleton(width: 160, height: 10),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-      SizedBox(height: 22),
-      TrSkeleton(height: 21),
-      SizedBox(height: 9),
-      TrSkeleton(width: 190, height: 21),
-      SizedBox(height: 24),
-      Row(
-        children: [
-          Expanded(child: TrSkeleton(height: 38)),
-          SizedBox(width: 10),
-          Expanded(child: TrSkeleton(height: 38)),
-          SizedBox(width: 10),
-          Expanded(child: TrSkeleton(height: 38)),
-          SizedBox(width: 10),
-          Expanded(child: TrSkeleton(height: 38)),
-        ],
-      ),
-      SizedBox(height: 24),
-      TrSkeleton(height: 46, radius: 23),
-      SizedBox(height: 26),
-      TrSkeleton(height: 13, width: 80),
-      SizedBox(height: 12),
-      Row(
-        children: [
-          TrSkeleton(width: 70, height: 28, radius: 14),
-          SizedBox(width: 8),
-          TrSkeleton(width: 84, height: 28, radius: 14),
-          SizedBox(width: 8),
-          TrSkeleton(width: 64, height: 28, radius: 14),
-        ],
-      ),
+          ],
+        ),
+        SizedBox(height: 22),
+        TrSkeleton(height: 21),
+        SizedBox(height: 9),
+        TrSkeleton(width: 190, height: 21),
+      ],
+      ...const [
+        SizedBox(height: 24),
+        Row(
+          children: [
+            Expanded(child: TrSkeleton(height: 38)),
+            SizedBox(width: 10),
+            Expanded(child: TrSkeleton(height: 38)),
+            SizedBox(width: 10),
+            Expanded(child: TrSkeleton(height: 38)),
+            SizedBox(width: 10),
+            Expanded(child: TrSkeleton(height: 38)),
+          ],
+        ),
+        SizedBox(height: 24),
+        TrSkeleton(height: 46, radius: 23),
+        SizedBox(height: 26),
+        TrSkeleton(height: 13, width: 80),
+        SizedBox(height: 12),
+        Row(
+          children: [
+            TrSkeleton(width: 70, height: 28, radius: 14),
+            SizedBox(width: 8),
+            TrSkeleton(width: 84, height: 28, radius: 14),
+            SizedBox(width: 8),
+            TrSkeleton(width: 64, height: 28, radius: 14),
+          ],
+        ),
+      ],
     ],
   );
 }

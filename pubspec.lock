@@ -121,6 +121,22 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "2.2.0"
+  ffmpeg_kit_flutter_new_min:
+    dependency: "direct main"
+    description:
+      name: ffmpeg_kit_flutter_new_min
+      sha256: "5f8eaae717afeb50b80d1a0e6874ac5330ca7bf91974c4da6cfde7f5819bc6e6"
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "5.0.1"
+  ffmpeg_kit_flutter_platform_interface:
+    dependency: transitive
+    description:
+      name: ffmpeg_kit_flutter_platform_interface
+      sha256: addf046ae44e190ad0101b2fde2ad909a3cd08a2a109f6106d2f7048b7abedee
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "0.2.1"
   file:
     dependency: transitive
     description:
@@ -784,7 +800,7 @@ packages:
       path: "../../projects/tr-flutter-ui"
       relative: true
     source: path
-    version: "0.1.2"
+    version: "0.1.3"
   tray_manager:
     dependency: transitive
     description:

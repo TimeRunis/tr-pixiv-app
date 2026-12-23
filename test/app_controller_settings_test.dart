@@ -102,6 +102,9 @@ void main() {
         expect(archivePath, r'C:\Temp\update.zip');
         return r'C:\Temp\TR-Pixiv-1.0.1-windows-x64';
       },
+      updateApplier: (path) async {
+        expect(path, r'C:\Temp\TR-Pixiv-1.0.1-windows-x64');
+      },
     );
     await controller.initialize();
     expect(controller.autoDownloadUpdates, isFalse);

@@ -16,6 +16,7 @@ import '../data/ugoira_exporter.dart';
 import 'app_update.dart';
 import 'credential_store.dart';
 import 'network_proxy.dart';
+import '../data/windows_update.dart';
 
 typedef ProxyTester = Future<ProxyTestResult> Function(String? rawProxyUrl);
 typedef DirectoryPicker = Future<String?> Function();
@@ -28,6 +29,7 @@ typedef AppUpdateExtractor = Future<String> Function(
   AppUpdateInfo info,
   String archivePath,
 );
+typedef AppUpdateApplier = Future<void> Function(String extractedPath);
 
 /// 应用级状态：主题、账号会话、浏览历史和搜索历史。
 class AppController extends ChangeNotifier {
@@ -44,6 +46,7 @@ class AppController extends ChangeNotifier {
     this.updateChecker,
     this.updateDownloader,
     this.updateExtractor,
+    this.updateApplier,
     this.onProxyChanged,
   }) : exporter = exporter ?? UgoiraExporter(),
        imageExporter = imageExporter ?? ArtworkImageExporter(),
@@ -79,6 +82,7 @@ class AppController extends ChangeNotifier {
   final AppUpdateChecker? updateChecker;
   final AppUpdateDownloader? updateDownloader;
   final AppUpdateExtractor? updateExtractor;
+  final AppUpdateApplier? updateApplier;
   final ValueChanged<String?>? onProxyChanged;
   late final PixivImageService imageService;
 
@@ -101,6 +105,7 @@ class AppController extends ChangeNotifier {
   bool _updateChecking = false;
   bool _updateDownloading = false;
   bool _updateExtracting = false;
+  bool _updateInstalling = false;
   double? _updateDownloadProgress;
   String? _updateError;
   String? _updateDownloadError;
@@ -131,6 +136,7 @@ class AppController extends ChangeNotifier {
   bool get updateChecking => _updateChecking;
   bool get updateDownloading => _updateDownloading;
   bool get updateExtracting => _updateExtracting;
+  bool get updateInstalling => _updateInstalling;
   double? get updateDownloadProgress => _updateDownloadProgress;
   String? get updateError => _updateError;
   String? get updateDownloadError => _updateDownloadError;
@@ -346,7 +352,7 @@ class AppController extends ChangeNotifier {
         _updateResult?.hasUpdate == true &&
         !_updateDownloading &&
         !_updateExtracting) {
-      unawaited(downloadUpdate());
+      unawaited(downloadUpdate(replace: true));
     }
   }
 
@@ -387,8 +393,9 @@ class AppController extends ChangeNotifier {
       if (result.hasUpdate &&
           result.info?.downloadUrl.isNotEmpty == true &&
           _autoDownloadUpdates &&
-          defaultTargetPlatform == TargetPlatform.windows) {
-        unawaited(downloadUpdate());
+          (defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.android)) {
+        unawaited(downloadUpdate(replace: true));
       }
     } on AppUpdateException catch (error) {
       _updateError = error.message;
@@ -407,10 +414,12 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> downloadUpdate() async {
-    if (defaultTargetPlatform != TargetPlatform.windows ||
+  Future<void> downloadUpdate({bool replace = false}) async {
+    if ((defaultTargetPlatform != TargetPlatform.windows &&
+            defaultTargetPlatform != TargetPlatform.android) ||
         _updateDownloading ||
-        _updateExtracting) {
+        _updateExtracting ||
+        _updateInstalling) {
       return;
     }
     final info = _updateResult?.info;
@@ -433,11 +442,23 @@ class AppController extends ChangeNotifier {
       _downloadedUpdateVersion = info.version;
       _updateDownloading = false;
       _updateDownloadProgress = null;
+      final androidInstaller =
+          defaultTargetPlatform == TargetPlatform.android &&
+          updateExtractor == null &&
+          updateApplier == null;
+      if (androidInstaller) {
+        if (replace) await installDownloadedUpdate();
+        return;
+      }
       _updateExtracting = true;
       notifyListeners();
       try {
         final extractor = updateExtractor ?? extractAppUpdateInBackground;
         _extractedUpdatePath = await extractor(info, path);
+        if (replace && _extractedUpdatePath != null) {
+          final applier = updateApplier ?? WindowsUpdate.apply;
+          await applier(_extractedUpdatePath!);
+        }
       } on AppUpdateException catch (error) {
         _updateExtractError = error.message;
       } catch (_) {
@@ -457,13 +478,37 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<void> installDownloadedUpdate() async {
+    if (defaultTargetPlatform != TargetPlatform.android ||
+        _updateInstalling ||
+        _downloadedUpdatePath == null) {
+      return;
+    }
+    _updateInstalling = true;
+    _updateDownloadError = null;
+    notifyListeners();
+    try {
+      await installAndroidUpdate(_downloadedUpdatePath!);
+    } on AppUpdateException catch (error) {
+      _updateDownloadError = error.message;
+    } catch (_) {
+      _updateDownloadError = '无法打开 Android 安装程序，请稍后重试。';
+    } finally {
+      _updateInstalling = false;
+      notifyListeners();
+    }
+  }
+
   Future<AppUpdateCheckResult> _checkForUpdatesOverNetwork() async {
     final client = createProxiedHttpClient(proxyUrl: _proxyUrl);
     try {
+      final android = defaultTargetPlatform == TargetPlatform.android;
       return await checkForAppUpdate(
         client: client,
         currentVersion: await readInstalledAppVersion(),
-        releasePageOnly: defaultTargetPlatform != TargetPlatform.windows,
+        releasePageOnly: defaultTargetPlatform == TargetPlatform.iOS,
+        target: android ? AppUpdateTarget.android : AppUpdateTarget.windows,
+        androidAbi: android ? await readAndroidAbi() : null,
       );
     } finally {
       client.close();

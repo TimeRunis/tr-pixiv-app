@@ -289,9 +289,10 @@ class _ExploreCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ui = context.ui;
     return TrCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
       onTap: onTap,
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: 38,
@@ -302,33 +303,22 @@ class _ExploreCard extends StatelessWidget {
             ),
             child: Icon(icon, size: 18, color: context.accent),
           ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TrText(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: ui.ink,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                TrText(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ui.caption.copyWith(fontSize: 11.5),
-                ),
-              ],
+          const SizedBox(height: 9),
+          TrText(
+            title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: ui.ink,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(width: 5),
-          Icon(LucideIcons.chevronRight, size: 16, color: ui.muted),
+          const SizedBox(height: 3),
+          TrText(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: ui.caption.copyWith(fontSize: 11.5),
+          ),
         ],
       ),
     );

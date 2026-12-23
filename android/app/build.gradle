@@ -35,6 +35,16 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // 普通 Release APK 默认只带 arm64。按架构拆包和 Play 的 AAB 交给 Flutter。
+        def standaloneApk = gradle.startParameter.taskNames.any { it.tokenize(':').last() == 'assembleRelease' }
+        if (standaloneApk && !project.findProperty('split-per-abi')?.toBoolean()) {
+            def targets = (project.findProperty('target-platform') ?: 'android-arm64').tokenize(',')
+            def abi = ['android-arm64': 'arm64-v8a', 'android-arm': 'armeabi-v7a', 'android-x64': 'x86_64']
+            def target = targets.contains('android-arm64') ? 'android-arm64' : targets.first()
+            ndk.abiFilters.clear()
+            ndk.abiFilters.add(abi[target])
+        }
     }
 
     signingConfigs {
@@ -51,6 +61,10 @@ android {
             signingConfig = signingConfigs.release
         }
     }
+}
+
+dependencies {
+    implementation("androidx.core:core:1.13.1")
 }
 
 flutter {

@@ -63,8 +63,15 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
   double _scale = 1;
   int _frameRate = 0;
   int? get _outputFrameRate => _frameRate == 0 ? null : _frameRate;
+  String get _originalFrameRateLabel {
+    final value = widget.package.originalFrameRate;
+    if (value <= 0) return '未知';
+    return '${value.toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '')} FPS';
+  }
+
   Uint8List? _webpBytes;
   Uint8List? _gifBytes;
+  Uint8List? _mp4Bytes;
   bool _busy = false;
   String _busyAction = '';
   String _busyLabel = '';
@@ -116,22 +123,32 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
     return errorMessage(error);
   }
 
-  Future<void> _sendWebp() => _runBusy('send-webp', '正在生成 WebP…', () async {
-    final bytes =
-        _webpBytes ??
-        await widget.exporter.encodeWebpWithSettings(
+  Future<void> _convertWebp() =>
+      _runBusy('convert-webp', '正在转换 WebP…', () async {
+        final bytes = await widget.exporter.encodeWebpWithSettings(
           widget.package,
           scale: _scale,
           frameRate: _outputFrameRate,
         );
-    if (!mounted) return null;
-    setState(() {
-      _webpBytes = bytes;
-      _busyLabel = _usesMobileSharing ? '正在转发…' : '正在复制…';
-    });
-    await widget.exporter.copyWebp(bytes, fileName: '$_baseName.webp');
-    return _usesMobileSharing ? null : '已复制';
-  });
+        if (mounted) setState(() => _webpBytes = bytes);
+        return '已转换';
+      });
+
+  Future<void> _copyCached(String extension) => _runBusy(
+    'copy-$extension',
+    '正在复制…',
+    () async {
+      final bytes = switch (extension) {
+        'webp' => _webpBytes,
+        'gif' => _gifBytes,
+        'mp4' => _mp4Bytes,
+        _ => null,
+      };
+      if (bytes == null) return null;
+      await widget.exporter.copyBytes(bytes, fileName: '$_baseName.$extension');
+      return '已复制';
+    },
+  );
 
   Future<void> _saveCachedWebp() => _runBusy('save-webp', '请选择保存位置…', () async {
     final bytes = _webpBytes;
@@ -149,33 +166,54 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
       _frameRate = newFrameRate;
       _webpBytes = null;
       _gifBytes = null;
+      _mp4Bytes = null;
       _error = null;
       _status = null;
     });
   }
 
-  Future<void> _makeGifAndSave() =>
-      _runBusy('gif', _gifBytes == null ? '正在生成 GIF…' : '请选择保存位置…', () async {
-        var bytes = _gifBytes;
-        if (bytes == null) {
-          bytes = await widget.exporter.encodeGif(
-            widget.package,
-            scale: _scale,
-            frameRate: _outputFrameRate,
-          );
-          if (!mounted) return null;
-          setState(() {
+  Future<void> _convertFormat(String extension) => _runBusy(
+    'convert-$extension',
+    '正在转换 ${extension.toUpperCase()}…',
+    () async {
+      final bytes = extension == 'gif'
+          ? await widget.exporter.encodeGif(
+              widget.package,
+              scale: _scale,
+              frameRate: _outputFrameRate,
+            )
+          : await widget.exporter.encodeMp4(
+              widget.package,
+              scale: _scale,
+              frameRate: _outputFrameRate,
+            );
+      if (mounted) {
+        setState(() {
+          if (extension == 'gif') {
             _gifBytes = bytes;
-            _busyLabel = '请选择保存位置…';
-          });
-        }
-        final path = await _pickAndSave(bytes, 'gif');
+          } else {
+            _mp4Bytes = bytes;
+          }
+        });
+      }
+      return '已转换';
+    },
+  );
+
+  Future<void> _saveCached(String extension) =>
+      _runBusy('save-$extension', '请选择保存位置…', () async {
+        final bytes = extension == 'gif' ? _gifBytes : _mp4Bytes;
+        if (bytes == null) return null;
+        final path = await _pickAndSave(bytes, extension);
         return path == null ? null : '已保存';
       });
 
   Future<String?> _pickAndSave(Uint8List bytes, String extension) async {
-    final isGif = extension == 'gif';
-    final mime = isGif ? 'image/gif' : 'image/webp';
+    final mime = switch (extension) {
+      'gif' => 'image/gif',
+      'mp4' => 'video/mp4',
+      _ => 'image/webp',
+    };
     final fileName = '$_baseName.$extension';
     if (Platform.isAndroid) {
       return saveBytesOnAndroid(bytes, fileName: fileName, mimeType: mime);
@@ -184,11 +222,19 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
       suggestedName: fileName,
       acceptedTypeGroups: [
         XTypeGroup(
-          label: isGif ? 'GIF 动图' : 'WebP 动图',
+          label: switch (extension) {
+            'gif' => 'GIF 动图',
+            'mp4' => 'MP4 视频',
+            _ => 'WebP 动图',
+          },
           extensions: [extension],
           mimeTypes: [mime],
           uniformTypeIdentifiers: [
-            isGif ? 'com.compuserve.gif' : 'org.webmproject.webp',
+            switch (extension) {
+              'gif' => 'com.compuserve.gif',
+              'mp4' => 'public.mpeg-4',
+              _ => 'org.webmproject.webp',
+            },
           ],
         ),
       ],
@@ -204,7 +250,11 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
   Widget build(BuildContext context) {
     final ui = context.ui;
     final package = widget.package;
-    final bytes = _tab == 0 ? _webpBytes : _gifBytes;
+    final bytes = switch (_tab) {
+      0 => _webpBytes,
+      1 => _gifBytes,
+      _ => _mp4Bytes,
+    };
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,7 +297,7 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                TrTabs(const ['WebP', 'GIF'], _tab, (index) {
+                TrTabs(const ['WebP', 'GIF', 'MP4'], _tab, (index) {
                   if (_busy || index == _tab) return;
                   setState(() {
                     _tab = index;
@@ -259,10 +309,13 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
                 _buildSettings(context),
                 if (bytes != null) ...[
                   const SizedBox(height: 16),
-                  _BytesPreview(
-                    bytes: bytes,
-                    label: _tab == 0 ? '动态 WebP 预览' : 'GIF 动图预览',
-                  ),
+                  if (_tab == 2)
+                    _VideoBytesPreview(bytes: bytes)
+                  else
+                    _BytesPreview(
+                      bytes: bytes,
+                      label: _tab == 0 ? '动态 WebP 预览' : 'GIF 动图预览',
+                    ),
                   const SizedBox(height: 8),
                   TrText(
                     [formatBytes(bytes.length), ?_status].join(' · '),
@@ -270,15 +323,8 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                if (_tab == 0)
-                  _buildWebpActions()
-                else
-                  TrButton(
-                    bytes == null ? '生成并保存' : '保存',
-                    icon: LucideIcons.download,
-                    loading: _isBusy('gif'),
-                    onPressed: _busy ? null : _makeGifAndSave,
-                  ),
+                if (_tab == 0) _buildWebpActions(),
+                if (_tab == 1 || _tab == 2) _buildFormatActions(),
                 if (_busy) ...[
                   const SizedBox(height: 16),
                   TrProgress(label: _busyLabel),
@@ -299,7 +345,7 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
     final caption = context.ui.caption;
     return TrGrid(
       minWidth: 124,
-      gap: 12,
+      gap: context.trAdaptive.space(12),
       maxColumns: 2,
       children: [
         Column(
@@ -308,12 +354,13 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
           children: [
             TrText('缩放尺寸', style: caption),
             TrSelect<double>(
-              options: {0.5: '50%', 0.75: '75%', 1: '100%'},
+              options: {.25: '25%', .5: '50%', .75: '75%', 1: '100%'},
               value: _scale,
               onChanged: _busy
                   ? null
                   : (value) => _changeSettings(scale: value),
             ),
+            TrText('支持 25%–100% 自定义尺寸', style: caption),
           ],
         ),
         Column(
@@ -327,12 +374,33 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
                 15: '15 FPS',
                 24: '24 FPS',
                 30: '30 FPS',
+                60: '60 FPS',
               },
               value: _frameRate,
               onChanged: _busy
                   ? null
                   : (value) => _changeSettings(frameRate: value),
             ),
+            TrText('原动图帧率：$_originalFrameRateLabel', style: caption),
+            TrSlider(
+              value:
+                  (_frameRate == 0
+                          ? widget.package.originalFrameRate.round().clamp(
+                              1,
+                              60,
+                            )
+                          : _frameRate)
+                      .toDouble(),
+              min: 1,
+              max: 60,
+              divisions: 59,
+              label:
+                  '${_frameRate == 0 ? widget.package.originalFrameRate.round() : _frameRate} FPS',
+              onChanged: _busy || _frameRate == 0
+                  ? null
+                  : (value) => _changeSettings(frameRate: value.round()),
+            ),
+            TrText('滑动可自定义 1–60 FPS', style: caption),
           ],
         ),
       ],
@@ -340,28 +408,110 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
   }
 
   Widget _buildWebpActions() {
-    final action = _usesMobileSharing ? '转发' : '复制';
-    final send = TrButton(
-      _webpBytes == null ? '生成并$action' : action,
-      icon: _usesMobileSharing ? LucideIcons.share2 : LucideIcons.copy,
-      loading: _isBusy('send-webp'),
-      onPressed: _busy ? null : _sendWebp,
+    if (_webpBytes == null) {
+      return TrButton(
+        '转换',
+        icon: LucideIcons.refreshCw,
+        loading: _isBusy('convert-webp'),
+        onPressed: _busy ? null : _convertWebp,
+      );
+    }
+    final share = TrButton(
+      '转发',
+      style: TrButtonStyle.secondary,
+      icon: LucideIcons.share2,
+      loading: _isBusy('share-webp'),
+      onPressed: _busy ? null : () => _shareCached('webp'),
     );
-    if (_webpBytes == null) return send;
-    return Row(
-      spacing: 10,
-      children: [
-        Expanded(child: send),
-        Expanded(
-          child: TrButton(
-            '保存',
-            style: TrButtonStyle.secondary,
-            icon: LucideIcons.download,
-            loading: _isBusy('save-webp'),
-            onPressed: _busy ? null : _saveCachedWebp,
-          ),
-        ),
-      ],
+    final copy = TrButton(
+      '复制',
+      style: TrButtonStyle.secondary,
+      icon: LucideIcons.copy,
+      loading: _isBusy('copy-webp'),
+      onPressed: _busy ? null : () => _copyCached('webp'),
+    );
+    final save = TrButton(
+      '保存',
+      style: TrButtonStyle.secondary,
+      icon: LucideIcons.download,
+      loading: _isBusy('save-webp'),
+      onPressed: _busy ? null : _saveCachedWebp,
+    );
+    final actions = <Widget>[share, if (!_usesMobileSharing) copy, save];
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth < 430
+          ? Column(spacing: 10, children: actions)
+          : Row(
+              spacing: 10,
+              children: [for (final action in actions) Expanded(child: action)],
+            ),
+    );
+  }
+
+  Future<void> _shareCached(String extension) =>
+      _runBusy('share-$extension', '正在转发…', () async {
+        final bytes = switch (extension) {
+          'webp' => _webpBytes,
+          'gif' => _gifBytes,
+          'mp4' => _mp4Bytes,
+          _ => null,
+        };
+        if (bytes == null) return null;
+        final mime = switch (extension) {
+          'gif' => 'image/gif',
+          'mp4' => 'video/mp4',
+          _ => 'image/webp',
+        };
+        await widget.exporter.shareBytes(
+          bytes,
+          fileName: '$_baseName.$extension',
+          mimeType: mime,
+        );
+        return '已打开转发面板';
+      });
+
+  Widget _buildFormatActions() {
+    final extension = _tab == 1 ? 'gif' : 'mp4';
+    final bytes = extension == 'gif' ? _gifBytes : _mp4Bytes;
+    if (bytes == null) {
+      return TrButton(
+        '转换',
+        icon: LucideIcons.refreshCw,
+        loading: _isBusy('convert-$extension'),
+        onPressed: _busy ? null : () => _convertFormat(extension),
+      );
+    }
+    final share = TrButton(
+      '转发',
+      style: TrButtonStyle.secondary,
+      icon: LucideIcons.share2,
+      loading: _isBusy('share-$extension'),
+      onPressed: _busy ? null : () => _shareCached(extension),
+    );
+    final copy = TrButton(
+      '复制',
+      style: TrButtonStyle.secondary,
+      icon: LucideIcons.copy,
+      loading: _isBusy('copy-$extension'),
+      onPressed: _busy ? null : () => _copyCached(extension),
+    );
+    final save = TrButton(
+      '保存',
+      icon: LucideIcons.download,
+      loading: _isBusy('save-$extension'),
+      onPressed: _busy ? null : () => _saveCached(extension),
+    );
+    final actions = <Widget>[share, if (!_usesMobileSharing) copy, save];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 430) {
+          return Column(spacing: 10, children: actions);
+        }
+        return Row(
+          spacing: 10,
+          children: [for (final action in actions) Expanded(child: action)],
+        );
+      },
     );
   }
 }
@@ -433,6 +583,44 @@ class _BytesPreview extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    ),
+  );
+}
+
+class _VideoBytesPreview extends StatelessWidget {
+  const _VideoBytesPreview({required this.bytes});
+
+  final Uint8List bytes;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 190,
+    decoration: BoxDecoration(
+      color: const Color(0xff111315),
+      borderRadius: BorderRadius.circular(context.trAdaptive.componentSize(14)),
+    ),
+    child: Center(
+      child: TrColumn(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          Icon(
+            LucideIcons.video,
+            size: context.trAdaptive.componentSize(28),
+            color: Colors.white70,
+          ),
+          TrText(
+            'MP4 已生成，可保存到设备',
+            background: const Color(0xff111315),
+            style: const TextStyle(fontSize: 12),
+          ),
+          TrText(
+            formatBytes(bytes.length),
+            background: const Color(0xff111315),
+            style: const TextStyle(fontSize: 12),
+          ),
+        ],
       ),
     ),
   );

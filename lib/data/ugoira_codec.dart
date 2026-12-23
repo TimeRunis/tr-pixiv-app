@@ -40,6 +40,10 @@ class UgoiraPackage {
   int get frameCount => frames.length;
   int get totalDurationMs =>
       frames.fold(0, (total, frame) => total + frame.delayMs);
+
+  /// 根据原始帧时长计算平均帧率，供导出设置展示。
+  double get originalFrameRate =>
+      totalDurationMs <= 0 ? 0 : frameCount * 1000 / totalDurationMs;
 }
 
 /// [compute] 只接受一个参数，因此把解包所需的数据打包在一起。
@@ -55,7 +59,7 @@ class UgoiraArchiveRequest {
   final List<UgoiraFrameInfo> frames;
 }
 
-enum UgoiraOutputFormat { gif, webp }
+enum UgoiraOutputFormat { gif, webp, mp4 }
 
 class UgoiraEncodeRequest {
   const UgoiraEncodeRequest({
@@ -409,6 +413,9 @@ Uint8List encodeUgoiraAnimation(UgoiraEncodeRequest request) {
     return switch (request.format) {
       UgoiraOutputFormat.webp => _encodeWebp(frames, request),
       UgoiraOutputFormat.gif => _encodeGif(frames),
+      UgoiraOutputFormat.mp4 => throw const UgoiraFormatException(
+        'MP4 需要使用视频编码器。',
+      ),
     };
   } on UgoiraFormatException {
     rethrow;

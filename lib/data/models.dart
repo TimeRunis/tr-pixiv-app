@@ -521,14 +521,26 @@ class ArtworkDetail {
         if (tag.name.isNotEmpty) tags.add(tag);
       }
     }
-    final userId = _text(body['userId']);
+    // userIllusts 按作品 ID 索引，当前作品还可能是 null。
+    final userId = _text(body['userId'] ?? body['user_id']);
     final ownWork = _map(_map(body['userIllusts'])[userId]);
+    var avatar =
+        _nonEmptyText(body['profileImageUrl']) ??
+        _nonEmptyText(body['profile_img']) ??
+        _nonEmptyText(body['avatar']) ??
+        _nonEmptyText(ownWork['profileImageUrl']);
+    if (avatar == null && userId.isNotEmpty) {
+      for (final work in _map(body['userIllusts']).values) {
+        if (work is! Map || _text(work['userId']) != userId) continue;
+        avatar = _nonEmptyText(work['profileImageUrl']);
+        if (avatar != null) break;
+      }
+    }
     final artwork = Artwork.fromJson({
       ...body,
       'tags': tags.map((t) => t.name).toList(),
       'url': urls['regular'] ?? urls['small'] ?? urls['original'] ?? '',
-      'profileImageUrl':
-          body['profileImageUrl'] ?? ownWork['profileImageUrl'] ?? '',
+      'profileImageUrl': avatar,
     });
     final bookmarkData = _map(body['bookmarkData']);
     final bookmarkId = _nonEmptyText(
@@ -605,7 +617,9 @@ class UserProfile {
       id: _text(body['userId'] ?? body['id']).trim(),
       name: _text(body['name'] ?? body['userName']).trim(),
       avatarUrl: _absoluteUrl(
-        _text(body['imageBig'] ?? body['image'] ?? body['profileImageUrl']),
+        _nonEmptyText(body['imageBig']) ??
+            _nonEmptyText(body['image']) ??
+            _text(body['profileImageUrl']),
       ),
       backgroundUrl: _absoluteUrl(_text(body['background'])),
       pixivId: _nonEmptyText(body['pixivId']),

@@ -101,6 +101,7 @@ class _PixivAppState extends State<PixivApp> {
           themeMode: widget.controller.themeMode,
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: const [Locale('zh', 'CN')],
+          builder: (context, child) => TrAdaptiveScope(child: child!),
           home: AppShell(
             showWindowChrome:
                 widget.showWindowChrome ??

@@ -3,6 +3,8 @@ package app.trpixiv.tr_pixiv
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import androidx.core.content.FileProvider
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
@@ -47,6 +49,39 @@ class MainActivity : FlutterActivity() {
                     result.error("SAVE_DIALOG_FAILED", error.message, null)
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getAbi" -> result.success(Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a")
+                    "installApk" -> {
+                        val path = call.argument<String>("path")
+                        if (path.isNullOrBlank()) {
+                            result.error("INVALID_ARGUMENT", "APK 路径为空。", null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val file = java.io.File(path)
+                            if (!file.isFile) throw IOException("APK 文件不存在。")
+                            val uri = FileProvider.getUriForFile(
+                                this,
+                                "${applicationContext.packageName}.fileprovider",
+                                file,
+                            )
+                            val intent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(uri, "application/vnd.android.package-archive")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(intent)
+                            result.success(null)
+                        } catch (error: Exception) {
+                            result.error("INSTALL_FAILED", error.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -83,5 +118,6 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val FILE_SAVER_CHANNEL = "app.trpixiv/file_saver"
         const val SAVE_FILE_REQUEST_CODE = 1201
+        const val UPDATE_CHANNEL = "app.trpixiv/update"
     }
 }

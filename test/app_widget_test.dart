@@ -145,10 +145,53 @@ void main() {
 
     expect(find.byType(ArtworkPage), findsNothing);
     expect(find.text('发现'), findsWidgets);
-    expect(find.byKey(const ValueKey('discover-artwork-2001')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('recommended-artwork-2500')),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('发现页加载榜单，切换周榜会重新请求', (tester) async {
+  testWidgets('发现页两个入口在窄屏和宽屏都按图标、标题、描述居中排列', (tester) async {
+    _setSurface(tester, const Size(360, 800));
+    final controller = await _makeController(FakePixivApi());
+    await _pumpApp(tester, controller);
+
+    void checkCard(IconData icon, String title, String subtitle) {
+      final label = find.text(title);
+      final card = find
+          .ancestor(of: label, matching: find.byType(TrCard))
+          .first;
+      final symbol = find.descendant(of: card, matching: find.byIcon(icon));
+      final description = find.text(subtitle);
+      expect(
+        tester.getBottomLeft(symbol).dy,
+        lessThan(tester.getTopLeft(label).dy),
+      );
+      expect(
+        tester.getBottomLeft(label).dy,
+        lessThan(tester.getTopLeft(description).dy),
+      );
+      for (final item in [symbol, label, description]) {
+        expect(
+          tester.getCenter(item).dx,
+          closeTo(tester.getCenter(card).dx, 1),
+        );
+      }
+    }
+
+    for (final size in [const Size(360, 800), const Size(1280, 960)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      checkCard(LucideIcons.trophy, 'pixiv 排行榜', '每日榜单与人气作品');
+      checkCard(LucideIcons.history, '最近浏览', '继续查看打开过的作品');
+      expect(tester.takeException(), isNull);
+    }
+    await tester.tap(find.text('最近浏览'));
+    await tester.pumpAndSettle();
+    expect(find.text('还没有浏览记录'), findsOneWidget);
+  });
+
+  testWidgets('从发现页打开排行榜，切换周榜会重新请求', (tester) async {
     _setSurface(tester, const Size(1440, 960));
     final api = FakePixivApi();
     final controller = await _makeController(
@@ -157,16 +200,19 @@ void main() {
     );
     await _pumpApp(tester, controller);
 
+    expect(api.rankingModes, isEmpty);
+    await tester.tap(find.text('pixiv 排行榜'));
+    await tester.pumpAndSettle();
     expect(api.rankingModes.last, RankingMode.daily);
     expect(api.rankingPages.last, 1);
-    expect(find.byKey(const ValueKey('discover-artwork-2001')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ranking-artwork-2001')), findsOneWidget);
     expect(find.text('高收藏精选'), findsNothing);
 
     await tester.tap(find.text('周榜'));
     await tester.pumpAndSettle();
 
     expect(api.rankingModes.last, RankingMode.weekly);
-    expect(find.byKey(const ValueKey('discover-artwork-2001')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ranking-artwork-2001')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -415,7 +461,10 @@ void main() {
     expect(find.byType(TrFloatingFilters), findsOneWidget);
     expect(find.byType(TrNavigationBar), findsNothing);
     expect(find.byType(BackdropFilter), findsWidgets);
-    expect(find.byKey(const ValueKey('discover-artwork-2001')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('recommended-artwork-2500')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('搜索').last);
     await tester.pumpAndSettle();
@@ -537,7 +586,7 @@ void main() {
     );
     await _pumpApp(tester, controller);
 
-    await tester.tap(find.byKey(const ValueKey('artwork-author-2001')));
+    await tester.tap(find.byKey(const ValueKey('artwork-author-2500')));
     await tester.pumpAndSettle();
     expect(find.byType(AuthorPage), findsOneWidget);
     expect(api.userProfileIds, ['9001']);
@@ -586,6 +635,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AuthorPage), findsOneWidget);
     expect(api.userProfileIds, ['9001']);
+  });
+
+  testWidgets('作品详情作者行使用 TrRow 并显示卡片头像', (tester) async {
+    _setSurface(tester, const Size(1280, 1000));
+    _mockClipboardText('https://www.pixiv.net/artworks/1001');
+    final controller = await _makeController(
+      FakePixivApi(),
+      prefs: const {AppController.clipboardKey: true},
+    );
+    await _pumpApp(tester, controller);
+
+    final authorRow = find.byKey(const ValueKey('artwork-author-link'));
+    expect(tester.widget<TrRow>(authorRow), isA<TrRow>());
+    final avatar = find.descendant(
+      of: authorRow,
+      matching: find.byType(TrAvatar),
+    );
+    expect(avatar, findsWidgets);
+    expect(
+      tester.widgetList<TrAvatar>(avatar).any((item) => item.image != null),
+      isTrue,
+    );
   });
 
   testWidgets('Windows 鼠标侧键可以返回并从前进栈恢复画师页', (tester) async {
@@ -648,6 +719,65 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('ugoira-play-7001')), findsOneWidget);
     expect(find.text('动图'), findsNothing);
+  });
+
+  testWidgets('作品卡片标题、头像和作者名的 Hero 在详情返回前后保持配对', (tester) async {
+    _setSurface(tester, const Size(1280, 1000));
+    final artwork = sampleArtwork(
+      id: '7002',
+      title: '预览标题很长时在卡片上省略，在详情中完整展示' * 2,
+    );
+    final api = FakePixivApi();
+    final controller = await _makeController(api);
+    await tester.pumpWidget(
+      AppScope(
+        controller: controller,
+        child: MaterialApp(
+          theme: trTheme(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: SizedBox(
+                width: 220,
+                child: ArtworkCard(
+                  artwork: artwork,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ArtworkPage(artworkId: artwork.id, preview: artwork),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Finder hero(String part) => find.byWidgetPredicate(
+      (widget) => widget is Hero && widget.tag == (artwork, part),
+    );
+    void checkHeroes(String title) {
+      expect(hero('avatar'), findsOneWidget);
+      expect(hero('name'), findsOneWidget);
+      expect(
+        find.descendant(of: hero('title'), matching: find.text(title)),
+        findsOneWidget,
+      );
+    }
+
+    checkHeroes(artwork.title);
+    await tester.pumpWidget(
+      AppScope(
+        controller: controller,
+        child: MaterialApp(
+          theme: trTheme(),
+          home: ArtworkPage(artworkId: artwork.id, preview: artwork),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(hero('title'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('动图播放默认隐藏控制条，点击画面显示，再点隐藏', (tester) async {
@@ -730,6 +860,42 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('image-controls')), findsNothing);
     expect(find.byKey(const ValueKey('image-page-controls')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('普通图片可从右下角进入全屏并放大', (tester) async {
+    _setSurface(tester, const Size(1280, 960));
+    _mockClipboardText('https://www.pixiv.net/artworks/1001');
+    final controller = await _makeController(
+      FakePixivApi(),
+      prefs: const {AppController.clipboardKey: true},
+    );
+    await _pumpApp(tester, controller);
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+
+    final page = find.byType(PageView);
+    await tester.tapAt(tester.getCenter(page));
+    await tester.pump();
+    final fullScreenButton = find.byKey(
+      const ValueKey('artwork-fullscreen-toggle'),
+    );
+    expect(fullScreenButton, findsOneWidget);
+    await tester.tap(fullScreenButton);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('artwork-fullscreen')), findsOneWidget);
+
+    final viewer = find.byType(InteractiveViewer).last;
+    final transform = tester
+        .widget<InteractiveViewer>(viewer)
+        .transformationController!;
+    final point = tester.getCenter(viewer);
+    await tester.tapAt(point);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(point);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(transform.value.getMaxScaleOnAxis(), greaterThan(1.1));
     expect(tester.takeException(), isNull);
   });
 
@@ -1162,7 +1328,7 @@ void main() {
   });
 
   testWidgets('设置页可配置更新频率、自动下载并检查更新', (tester) async {
-    _setSurface(tester, const Size(1280, 1050));
+    _setSurface(tester, const Size(1280, 1200));
     var checks = 0;
     var downloads = 0;
     var extracts = 0;
@@ -1208,7 +1374,13 @@ void main() {
 
     await tester.ensureVisible(find.text('自动下载更新'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('自动下载更新'));
+    final updateRow = find.ancestor(
+      of: find.text('自动下载更新'),
+      matching: find.byType(TrMenuRow),
+    );
+    await tester.tap(
+      find.descendant(of: updateRow, matching: find.byType(Switch)),
+    );
     await tester.pumpAndSettle();
     expect(controller.autoDownloadUpdates, isTrue);
     expect(
@@ -1216,6 +1388,7 @@ void main() {
       isTrue,
     );
 
+    await tester.ensureVisible(find.text('每周'));
     await tester.tap(find.text('每周'));
     await tester.pumpAndSettle();
     expect(controller.updateCheckFrequency, UpdateCheckFrequency.weekly);
@@ -1243,7 +1416,12 @@ void main() {
     expect(find.textContaining('发现新版本 1.0.1'), findsWidgets);
     expect(find.textContaining('更新包已下载并自动解压'), findsOneWidget);
     expect(find.text('打开解压后的文件夹'), findsOneWidget);
-    expect(find.text('打开更新包文件夹'), findsOneWidget);
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      expect(find.text('打开更新包文件夹'), findsNothing);
+      expect(find.text('安装更新'), findsOneWidget);
+    } else {
+      expect(find.text('打开更新包文件夹'), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -1392,7 +1570,6 @@ void main() {
     '动图导出共用设置，生成后操作按钮保持单行',
     (tester) async {
       final desktop = defaultTargetPlatform == TargetPlatform.windows;
-      final action = desktop ? '复制' : '转发';
       _setSurface(tester, switch (defaultTargetPlatform) {
         TargetPlatform.windows => const Size(960, 860),
         TargetPlatform.android => const Size(320, 720),
@@ -1482,38 +1659,47 @@ void main() {
 
       await selectOption('100%', '50%');
       await selectOption('原始帧率', '24 FPS');
-      expectSingleLine('生成并$action');
-      await tester.tap(find.text('生成并$action'));
+      expectSingleLine('转换');
+      await tester.tap(find.text('转换'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 20));
       await tester.pump();
 
       expect(exporter.webpSettings, (0.5, 24));
-      expect(clipboard.fileName, '星海の少女_1001.webp');
-      expect(clipboard.bytes, webp);
-      expect(
-        find.textContaining('已复制'),
-        desktop ? findsOneWidget : findsNothing,
-      );
-      expectSingleLine(action);
+      expect(clipboard.fileName, isNull);
+      expect(clipboard.bytes, isNull);
+      expect(find.textContaining('已转换'), findsOneWidget);
+      expectSingleLine('转发');
+      if (desktop) expectSingleLine('复制');
       expectSingleLine('保存');
 
       await tester.tap(find.text('GIF'));
       await tester.pumpAndSettle();
       expect(find.text('50%'), findsOneWidget);
       expect(find.text('24 FPS'), findsOneWidget);
-      expectSingleLine('生成并保存');
-      await tester.tap(find.text('生成并保存'));
+      expectSingleLine('转换');
+      await tester.tap(find.text('转换'));
       await tester.pumpAndSettle();
       expect(exporter.gifSettings, (0.5, 24));
-      expect(saveName, '星海の少女_1001.gif');
+      expectSingleLine('转发');
+      if (desktop) expectSingleLine('复制');
+      expect(saveName, isNull);
       expect(find.text('保存'), findsOneWidget);
+      await tester.ensureVisible(find.text('保存'));
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+      expect(saveName, '星海の少女_1001.gif');
+      await tester.ensureVisible(find.text('转发'));
+      await tester.tap(find.text('转发'));
+      await tester.pumpAndSettle();
+      expect(exporter.sharedFileName, '星海の少女_1001.gif');
+      expect(exporter.sharedMimeType, 'image/gif');
       await selectOption('24 FPS', '15 FPS');
-      expect(find.text('生成并保存'), findsOneWidget);
+      expect(find.text('转换'), findsOneWidget);
       await tester.tap(find.text('WebP'));
       await tester.pumpAndSettle();
       expect(find.text('15 FPS'), findsOneWidget);
-      expect(find.text('生成并$action'), findsOneWidget);
+      expect(find.text('转换'), findsOneWidget);
       expect(find.text('保存'), findsNothing);
       expect(tester.takeException(), isNull);
 
@@ -1561,6 +1747,8 @@ class _FakeExporter extends UgoiraExporter {
   final Uint8List webp;
   (double, int?)? webpSettings;
   (double, int?)? gifSettings;
+  String? sharedFileName;
+  String? sharedMimeType;
 
   @override
   Future<Uint8List> encodeWebpWithSettings(
@@ -1581,6 +1769,21 @@ class _FakeExporter extends UgoiraExporter {
   }) async {
     gifSettings = (scale, frameRate);
     return img.encodeGif(img.Image(width: 6, height: 4));
+  }
+
+  @override
+  Future<void> shareBytes(
+    Uint8List bytes, {
+    required String fileName,
+    required String mimeType,
+  }) async {
+    sharedFileName = fileName;
+    sharedMimeType = mimeType;
+  }
+
+  @override
+  Future<void> copyBytes(Uint8List bytes, {required String fileName}) async {
+    await clipboard.write(bytes, fileName: fileName);
   }
 }
 
