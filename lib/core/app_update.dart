@@ -184,7 +184,8 @@ AppUpdateInfo parseGithubReleaseInfo(
   if (!RegExp(r'^\d+(\.\d+)*$').hasMatch(version)) {
     throw const AppUpdateException('GitHub Release 的版本标签格式无法识别。');
   }
-  final releaseUrl = _nonEmpty(json['html_url']) ??
+  final releaseUrl =
+      _nonEmpty(json['html_url']) ??
       '$appUpdateRepositoryUrl/releases/tag/$tag';
   if (releasePageOnly) {
     return AppUpdateInfo(
@@ -207,8 +208,8 @@ AppUpdateInfo parseGithubReleaseInfo(
       final candidate = target == AppUpdateTarget.windows
           ? name.endsWith('.zip')
           : target == AppUpdateTarget.android &&
-              name.endsWith('.apk') &&
-              _androidAbiMatches(name, androidAbi);
+                name.endsWith('.apk') &&
+                _androidAbiMatches(name, androidAbi);
       if (!candidate) continue;
       fallback ??= asset;
       if (target == AppUpdateTarget.android ||
@@ -262,14 +263,16 @@ Future<AppUpdateCheckResult> checkForAppUpdate({
 }) async {
   http.Response response;
   try {
-    response = await client.get(
-      Uri.parse(appUpdateApiUrl),
-      headers: {
-        'Accept': 'application/vnd.github+json',
-        'User-Agent': 'TR-Pixiv/$currentVersion',
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-    ).timeout(timeout);
+    response = await client
+        .get(
+          Uri.parse(appUpdateApiUrl),
+          headers: {
+            'Accept': 'application/vnd.github+json',
+            'User-Agent': 'TR-Pixiv/$currentVersion',
+            'X-GitHub-Api-Version': '2022-11-28',
+          },
+        )
+        .timeout(timeout);
   } on TimeoutException {
     throw const AppUpdateException('检查更新超时，请检查网络或代理后重试。');
   } on SocketException {
@@ -346,13 +349,15 @@ Future<AppUpdateCheckResult> _checkForAppUpdateFromReleasePage({
 }) async {
   http.Response page;
   try {
-    page = await client.get(
-      Uri.parse(appUpdateReleasesUrl),
-      headers: const {
-        'Accept': 'text/html,application/xhtml+xml',
-        'User-Agent': 'TR-Pixiv-update',
-      },
-    ).timeout(timeout);
+    page = await client
+        .get(
+          Uri.parse(appUpdateReleasesUrl),
+          headers: const {
+            'Accept': 'text/html,application/xhtml+xml',
+            'User-Agent': 'TR-Pixiv-update',
+          },
+        )
+        .timeout(timeout);
   } on TimeoutException {
     throw const AppUpdateException('检查更新超时，请检查网络或代理后重试。');
   } on SocketException {
@@ -405,13 +410,15 @@ Future<AppUpdateCheckResult> _checkForAppUpdateFromReleasePage({
 
   http.Response assetsPage;
   try {
-    assetsPage = await client.get(
-      Uri.parse('$appUpdateExpandedAssetsUrl/$tag'),
-      headers: const {
-        'Accept': 'text/html,application/xhtml+xml',
-        'User-Agent': 'TR-Pixiv-update',
-      },
-    ).timeout(timeout);
+    assetsPage = await client
+        .get(
+          Uri.parse('$appUpdateExpandedAssetsUrl/$tag'),
+          headers: const {
+            'Accept': 'text/html,application/xhtml+xml',
+            'User-Agent': 'TR-Pixiv-update',
+          },
+        )
+        .timeout(timeout);
   } on TimeoutException {
     throw const AppUpdateException('读取更新包列表超时，请稍后重试。');
   } on SocketException {
@@ -493,11 +500,11 @@ List<Map<String, dynamic>> _parseReleasePageAssets(String html) {
 }
 
 String _stripHtml(String raw) => _decodeHtmlEntities(
-      raw
-          .replaceAll(RegExp(r'<[^>]+>'), ' ')
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim(),
-    );
+  raw
+      .replaceAll(RegExp(r'<[^>]+>'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim(),
+);
 
 String _decodeHtmlEntities(String raw) => raw
     .replaceAll('&amp;', '&')
@@ -514,11 +521,9 @@ bool _androidAbiMatches(String name, String? abi) {
   if (normalized == null || normalized.isEmpty) return false;
   final aliases = switch (normalized) {
     'arm64-v8a' || 'aarch64' => const ['arm64-v8a', 'arm64', 'aarch64'],
-    'armeabi-v7a' || 'armeabi' || 'arm' => const [
-        'armeabi-v7a',
-        'armeabi',
-        'armv7'
-      ],
+    'armeabi-v7a' ||
+    'armeabi' ||
+    'arm' => const ['armeabi-v7a', 'armeabi', 'armv7'],
     'x86_64' || 'x86-64' || 'amd64' => const ['x86_64', 'x86-64', 'amd64'],
     'x86' || 'i686' => const ['x86', 'i686'],
     _ => [normalized],
@@ -631,7 +636,7 @@ Future<Directory> defaultUpdateExtractionDirectory(AppUpdateInfo info) async {
   if (Platform.isWindows) {
     final root = File(Platform.resolvedExecutable).parent;
     try {
-      return _createEmptyUpdateStage(root);
+      return await _createEmptyUpdateStage(root);
     } catch (_) {
       // 安装到 Program Files 等只读目录时，程序目录无法创建暂存文件。
       // 用户目录通常可写，先完成解压，再由原生更新程序尝试替换程序文件。
