@@ -19,8 +19,17 @@ class AppWindowChrome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DragToResizeArea(
-      child: _TrWindowFrameHost(section: section, onBack: onBack, child: child),
+    // 标题栏区域不在 Scaffold/Material 内，缺 DefaultTextStyle 时
+    // TrText 会继承 Flutter 的 fallback 样式（带下划线），这里补一层。
+    return Material(
+      color: context.ui.canvas,
+      child: DragToResizeArea(
+        child: _TrWindowFrameHost(
+          section: section,
+          onBack: onBack,
+          child: child,
+        ),
+      ),
     );
   }
 }
