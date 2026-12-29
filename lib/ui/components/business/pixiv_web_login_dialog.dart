@@ -131,37 +131,33 @@ class _PixivWebLoginDialogState extends State<PixivWebLoginDialog> {
               ),
             ),
             const Divider(),
-            Padding(
+            TrColumn(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_message != null) ...[
-                    TrNotice(_message!, tone: TrTone.danger),
-                    const SizedBox(height: 10),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                if (_message != null) TrNotice(_message!, tone: TrTone.danger),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    TrButton(
+                      '完成登录',
+                      icon: LucideIcons.check,
+                      loading: _checking,
+                      onPressed: () => _collectCookie(manual: true),
+                    ),
+                    TrButton(
+                      '改用 Session ID',
+                      style: TrButtonStyle.secondary,
+                      icon: LucideIcons.lock,
+                      onPressed: _checking ? null : _manualLogin,
+                    ),
+                    TrText('登录页由 pixiv 提供，应用不会读取你的密码。', style: ui.caption),
                   ],
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      TrButton(
-                        '完成登录',
-                        icon: LucideIcons.check,
-                        loading: _checking,
-                        onPressed: () => _collectCookie(manual: true),
-                      ),
-                      TrButton(
-                        '改用 Session ID',
-                        style: TrButtonStyle.secondary,
-                        icon: LucideIcons.lock,
-                        onPressed: _checking ? null : _manualLogin,
-                      ),
-                      TrText('登录页由 pixiv 提供，应用不会读取你的密码。', style: ui.caption),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ),

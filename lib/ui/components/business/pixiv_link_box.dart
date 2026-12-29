@@ -76,8 +76,10 @@ class _PixivLinkBoxState extends State<PixivLinkBox> {
     final ui = context.ui;
     return TrCard(
       padding: const EdgeInsets.all(16),
-      child: Column(
+      child: TrColumn(
+        padding: EdgeInsets.zero,
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
         children: [
           Row(
             children: [
@@ -114,23 +116,28 @@ class _PixivLinkBoxState extends State<PixivLinkBox> {
               ),
             ],
           ),
-          const SizedBox(height: 13),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: TrInput(
-                  controller: _controller,
-                  hint: 'https://www.pixiv.net/artworks/…',
-                  onSubmitted: (_) => _open(),
-                  error: _error,
+          Padding(
+            padding: const EdgeInsets.only(top: 7),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TrInput(
+                    controller: _controller,
+                    hint: 'https://www.pixiv.net/artworks/…',
+                    onSubmitted: (_) => _open(),
+                    error: _error,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              TrButton('打开', icon: LucideIcons.arrowUpRight, onPressed: _open),
-            ],
+                const SizedBox(width: 8),
+                TrButton(
+                  '打开',
+                  icon: LucideIcons.arrowUpRight,
+                  onPressed: _open,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerLeft,
             child: TrButton(

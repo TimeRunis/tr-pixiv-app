@@ -13,8 +13,10 @@ class ImageQualitySettingCard extends StatelessWidget {
     final ui = context.ui;
     return TrCard(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 9),
-      child: Column(
+      child: TrColumn(
+        padding: EdgeInsets.zero,
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 3,
         children: [
           TrText(
             '默认图片画质',
@@ -24,16 +26,17 @@ class ImageQualitySettingCard extends StatelessWidget {
               color: ui.ink,
             ),
           ),
-          const SizedBox(height: 3),
           TrText(
             '标准图为 1200px，加载更快；原图更清晰、体积更大。查看器里仍可临时切换。',
             style: ui.caption.copyWith(height: 1.5),
           ),
-          const SizedBox(height: 10),
-          TrTabs(
-            const ['标准', '原图'],
-            controller.defaultOriginalImage ? 1 : 0,
-            (index) => controller.setDefaultOriginalImage(index == 1),
+          Padding(
+            padding: const EdgeInsets.only(top: 7),
+            child: TrTabs(
+              const ['标准', '原图'],
+              controller.defaultOriginalImage ? 1 : 0,
+              (index) => controller.setDefaultOriginalImage(index == 1),
+            ),
           ),
         ],
       ),

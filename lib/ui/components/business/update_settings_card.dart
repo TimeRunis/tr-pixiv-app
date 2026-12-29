@@ -113,8 +113,10 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
         : File(extractedPath).uri.pathSegments.last;
     return TrCard(
       padding: const EdgeInsets.all(6),
-      child: Column(
+      child: TrColumn(
+        padding: EdgeInsets.zero,
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 0,
         children: [
           if (isWindows || isAndroid) ...[
             TrMenuRow(
@@ -135,36 +137,36 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
             ),
             const TrDivider(),
           ],
-          Padding(
+          TrColumn(
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TrText(
-                  '更新检查频率',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: ui.ink,
-                  ),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 7,
+            children: [
+              TrText(
+                '更新检查频率',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: ui.ink,
                 ),
-                const SizedBox(height: 7),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final frequency in UpdateCheckFrequency.values)
-                      TagPill(
-                        label: frequency.label,
-                        dense: true,
-                        selected: controller.updateCheckFrequency == frequency,
-                        onTap: () =>
-                            controller.setUpdateCheckFrequency(frequency),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 11),
-                Wrap(
+              ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final frequency in UpdateCheckFrequency.values)
+                    TagPill(
+                      label: frequency.label,
+                      dense: true,
+                      selected: controller.updateCheckFrequency == frequency,
+                      onTap: () =>
+                          controller.setUpdateCheckFrequency(frequency),
+                    ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
                   spacing: 10,
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -184,78 +186,98 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                     ),
                   ],
                 ),
-                if (controller.updateError != null) ...[
-                  const SizedBox(height: 10),
-                  TrNotice(
+              ),
+              if (controller.updateError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: TrNotice(
                     '检查更新失败：${controller.updateError}',
                     tone: TrTone.danger,
                   ),
-                ],
-                if (result != null) ...[
-                  const SizedBox(height: 10),
-                  if (!result.hasUpdate)
-                    TrNotice(
+                ),
+              if (result != null) ...[
+                if (!result.hasUpdate)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: TrNotice(
                       '当前已是最新版本 ${result.currentVersion}。',
                       tone: TrTone.success,
-                    )
-                  else ...[
-                    TrNotice(
+                    ),
+                  )
+                else ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: TrNotice(
                       '发现新版本 ${result.latestVersion}（当前 ${result.currentVersion}）。',
                       tone: TrTone.success,
                     ),
-                    if (info != null && info.notes.trim().isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      TrText(
+                  ),
+                  if (info != null && info.notes.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: TrText(
                         info.notes,
                         style: ui.caption.copyWith(height: 1.55),
                         maxLines: 6,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                    if (downloading) ...[
-                      const SizedBox(height: 10),
-                      TrProgress(
+                    ),
+                  if (downloading)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: TrProgress(
                         value: controller.updateDownloadProgress,
                         label: '正在下载更新包',
                       ),
-                    ],
-                    if (extracting) ...[
-                      const SizedBox(height: 10),
-                      const TrProgress(label: '正在解压更新包'),
-                    ],
-                    if (controller.updateApplyError != null) ...[
-                      const SizedBox(height: 8),
-                      TrNotice(
+                    ),
+                  if (extracting)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: const TrProgress(label: '正在解压更新包'),
+                    ),
+                  if (controller.updateApplyError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: TrNotice(
                         controller.updateApplyError!,
                         tone: TrTone.danger,
                       ),
-                    ],
-                    if (controller.updateDownloadError != null) ...[
-                      const SizedBox(height: 8),
-                      TrNotice(
+                    ),
+                  if (controller.updateDownloadError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: TrNotice(
                         controller.updateDownloadError!,
                         tone: TrTone.danger,
                       ),
-                    ],
-                    if (controller.updateExtractError != null) ...[
-                      const SizedBox(height: 8),
-                      TrNotice(
+                    ),
+                  if (controller.updateExtractError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: TrNotice(
                         controller.updateExtractError!,
                         tone: TrTone.danger,
                       ),
-                    ],
-                    if (extractedPath != null) ...[
-                      const SizedBox(height: 8),
-                      TrNotice(
+                    ),
+                  if (extractedPath != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: TrNotice(
                         '更新包已下载并自动解压：$extractedName',
                         tone: TrTone.success,
                       ),
-                    ] else if (downloadedName != null) ...[
-                      const SizedBox(height: 8),
-                      TrNotice('更新包已下载：$downloadedName', tone: TrTone.success),
-                    ],
-                    const SizedBox(height: 11),
-                    Wrap(
+                    )
+                  else if (downloadedName != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: TrNotice(
+                        '更新包已下载：$downloadedName',
+                        tone: TrTone.success,
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
@@ -303,38 +325,38 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                           ),
                       ],
                     ),
-                  ],
+                  ),
                 ],
               ],
-            ),
+            ],
           ),
           const TrDivider(),
-          Padding(
+          TrColumn(
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TrText(
-                  '更新来源',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: ui.ink,
-                  ),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 4,
+            children: [
+              TrText(
+                '更新来源',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: ui.ink,
                 ),
-                const SizedBox(height: 4),
-                TrText(
-                  '更新版本来自此 GitHub Release。Windows 下载 ZIP，Android 按设备架构下载 APK，iOS 从发布页查看安装包。检查与下载使用当前代理。',
-                  style: ui.caption.copyWith(height: 1.5),
-                ),
-                const SizedBox(height: 8),
-                TrLink(
+              ),
+              TrText(
+                '更新版本来自此 GitHub Release。Windows 下载 ZIP，Android 按设备架构下载 APK，iOS 从发布页查看安装包。检查与下载使用当前代理。',
+                style: ui.caption.copyWith(height: 1.5),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: TrLink(
                   appUpdateRepository,
                   icon: LucideIcons.externalLink,
                   onTap: () => _openUrl(appUpdateRepositoryUrl),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),

@@ -203,45 +203,51 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
     final ugoiraLabel = ugoiraLimit <= 0 ? '不限' : '$ugoiraLimit MB';
     return TrCard(
       padding: const EdgeInsets.all(6),
-      child: Column(
+      child: TrColumn(
+        padding: EdgeInsets.zero,
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 0,
         children: [
-          Padding(
+          TrColumn(
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    TrIcon(
-                      LucideIcons.folderOpen,
-                      size: 16,
-                      color: context.accent,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 6,
+            children: [
+              Row(
+                children: [
+                  TrIcon(
+                    LucideIcons.folderOpen,
+                    size: 16,
+                    color: context.accent,
+                  ),
+                  const SizedBox(width: 8),
+                  TrText(
+                    '缓存文件夹',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: ui.ink,
                     ),
-                    const SizedBox(width: 8),
-                    TrText(
-                      '缓存文件夹',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: ui.ink,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                TrText(
-                  path.isEmpty ? '未设置' : path,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: ui.caption.copyWith(height: 1.45),
-                ),
-                if (controller.cacheWarning != null) ...[
-                  const SizedBox(height: 8),
-                  TrNotice(controller.cacheWarning!, tone: TrTone.danger),
+                  ),
                 ],
-                const SizedBox(height: 10),
-                Wrap(
+              ),
+              TrText(
+                path.isEmpty ? '未设置' : path,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: ui.caption.copyWith(height: 1.45),
+              ),
+              if (controller.cacheWarning != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: TrNotice(
+                    controller.cacheWarning!,
+                    tone: TrTone.danger,
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
@@ -260,12 +266,13 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
                     ),
                   ],
                 ),
-                if (_folderError != null) ...[
-                  const SizedBox(height: 8),
-                  TrNotice(_folderError!, tone: TrTone.danger),
-                ],
-              ],
-            ),
+              ),
+              if (_folderError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: TrNotice(_folderError!, tone: TrTone.danger),
+                ),
+            ],
           ),
           const TrDivider(),
           CacheRow(
@@ -288,26 +295,26 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
                 : () => _clear('ugoira'),
           ),
           const TrDivider(),
-          Padding(
+          TrColumn(
             padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TrText(
-                  '缓存大小上限',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: ui.ink,
-                  ),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 4,
+            children: [
+              TrText(
+                '缓存大小上限',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: ui.ink,
                 ),
-                const SizedBox(height: 4),
-                TrText(
-                  '默认不限制。留空或填 0 表示不限制；超过上限时自动清理最久未使用的缓存文件。',
-                  style: ui.caption.copyWith(height: 1.5),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
+              ),
+              TrText(
+                '默认不限制。留空或填 0 表示不限制；超过上限时自动清理最久未使用的缓存文件。',
+                style: ui.caption.copyWith(height: 1.5),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -343,12 +350,13 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
                     ),
                   ],
                 ),
-                if (_limitError != null) ...[
-                  const SizedBox(height: 8),
-                  TrNotice(_limitError!, tone: TrTone.danger),
-                ],
-              ],
-            ),
+              ),
+              if (_limitError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: TrNotice(_limitError!, tone: TrTone.danger),
+                ),
+            ],
           ),
           const TrDivider(),
           Padding(

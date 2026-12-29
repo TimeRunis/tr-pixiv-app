@@ -255,8 +255,10 @@ class _UgoiraExportPanelState extends State<UgoiraExportPanel> {
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
-            child: Column(
+            child: TrColumn(
+              padding: EdgeInsets.zero,
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
               children: [
                 Wrap(
                   spacing: 8,
@@ -276,43 +278,56 @@ class _UgoiraExportPanelState extends State<UgoiraExportPanel> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                TrTabs(const ['WebP', 'GIF', 'MP4'], _tab, (index) {
-                  if (_busy || index == _tab) return;
-                  setState(() {
-                    _tab = index;
-                    _error = null;
-                    _status = null;
-                  });
-                }),
-                const SizedBox(height: 16),
-                _buildSettings(context),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: TrTabs(const ['WebP', 'GIF', 'MP4'], _tab, (index) {
+                    if (_busy || index == _tab) return;
+                    setState(() {
+                      _tab = index;
+                      _error = null;
+                      _status = null;
+                    });
+                  }),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: _buildSettings(context),
+                ),
                 if (bytes != null) ...[
-                  const SizedBox(height: 16),
-                  if (_tab == 2)
-                    VideoBytesPreview(bytes: bytes)
-                  else
-                    BytesPreview(
-                      bytes: bytes,
-                      label: _tab == 0 ? '动态 WebP 预览' : 'GIF 动图预览',
-                    ),
-                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: _tab == 2
+                        ? VideoBytesPreview(bytes: bytes)
+                        : BytesPreview(
+                            bytes: bytes,
+                            label: _tab == 0 ? '动态 WebP 预览' : 'GIF 动图预览',
+                          ),
+                  ),
                   TrText(
                     [formatBytes(bytes.length), ?_status].join(' · '),
                     style: ui.caption,
                   ),
                 ],
-                const SizedBox(height: 16),
-                if (_tab == 0) _buildWebpActions(),
-                if (_tab == 1 || _tab == 2) _buildFormatActions(),
-                if (_busy) ...[
-                  const SizedBox(height: 16),
-                  TrProgress(label: _busyLabel),
-                ],
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  TrNotice(_error!, tone: TrTone.danger),
-                ],
+                if (_tab == 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: _buildWebpActions(),
+                  ),
+                if (_tab == 1 || _tab == 2)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: _buildFormatActions(),
+                  ),
+                if (_busy)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: TrProgress(label: _busyLabel),
+                  ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: TrNotice(_error!, tone: TrTone.danger),
+                  ),
               ],
             ),
           ),

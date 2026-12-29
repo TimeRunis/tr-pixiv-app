@@ -47,8 +47,10 @@ class _SearchFilterFormState extends State<SearchFilterForm> {
   Widget build(BuildContext context) {
     final ui = context.ui;
     Widget group(String title, String hint, Widget chips, {String? footnote}) =>
-        Column(
+        TrColumn(
+          padding: EdgeInsets.zero,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 3,
           children: [
             TrText(
               title,
@@ -58,25 +60,27 @@ class _SearchFilterFormState extends State<SearchFilterForm> {
                 color: ui.ink,
               ),
             ),
-            const SizedBox(height: 3),
             TrText(hint, style: ui.caption.copyWith(fontSize: 12)),
-            const SizedBox(height: 9),
-            chips,
-            if (footnote != null) ...[
-              const SizedBox(height: 7),
-              TrText(
-                footnote,
-                style: ui.caption.copyWith(fontSize: 12, height: 1.45),
+            Padding(padding: const EdgeInsets.only(top: 6), child: chips),
+            if (footnote != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: TrText(
+                  footnote,
+                  style: ui.caption.copyWith(fontSize: 12, height: 1.45),
+                ),
               ),
-            ],
-            const SizedBox(height: 14),
-            const Divider(),
-            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.only(top: 11),
+              child: const Divider(),
+            ),
           ],
         );
 
-    return Column(
+    return TrColumn(
+      padding: EdgeInsets.zero,
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
       children: [
         group(
           '匹配方式',

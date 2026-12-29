@@ -63,58 +63,65 @@ class _ManualSessionFormState extends State<ManualSessionForm> {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
-    return Column(
+    return TrColumn(
+      padding: EdgeInsets.zero,
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
       children: [
         TrText(
           '先登录 pixiv，再从浏览器开发者工具的 Application → Cookies → https://www.pixiv.net 中复制 PHPSESSID 的值。也可以直接粘贴包含 PHPSESSID=… 的整段 Cookie 文本。',
           style: ui.caption.copyWith(fontSize: 13, height: 1.6),
         ),
-        const SizedBox(height: 12),
-        TrInput(
-          controller: _controller,
-          hint: 'PHPSESSID=…',
-          label: 'pixiv Session ID',
-          icon: LucideIcons.lock,
-          maxLines: 2,
-          onSubmitted: (_) => _submit(),
-          error: _error,
-        ),
-        const SizedBox(height: 6),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: _openBrowser,
-            icon: const TrIcon(LucideIcons.externalLink, size: 15),
-            label: const TrText('在系统浏览器中打开 pixiv 登录页'),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: TrInput(
+            controller: _controller,
+            hint: 'PHPSESSID=…',
+            label: 'pixiv Session ID',
+            icon: LucideIcons.lock,
+            maxLines: 2,
+            onSubmitted: (_) => _submit(),
+            error: _error,
           ),
         ),
-        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _openBrowser,
+              icon: const TrIcon(LucideIcons.externalLink, size: 15),
+              label: const TrText('在系统浏览器中打开 pixiv 登录页'),
+            ),
+          ),
+        ),
         TrText(
           '会话会先经过验证，再保存到系统安全存储；应用只会将它用于发往 pixiv.net 的浏览与搜索请求。',
           style: ui.caption.copyWith(height: 1.5),
         ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => Navigator.of(context).pop(false),
-                  child: const TrText('取消', autoContrast: false),
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                    child: const TrText('取消', autoContrast: false),
+                  ),
                 ),
               ),
-            ),
-            TrButton(
-              '验证并登录',
-              icon: LucideIcons.check,
-              loading: _busy,
-              onPressed: _submit,
-            ),
-          ],
+              TrButton(
+                '验证并登录',
+                icon: LucideIcons.check,
+                loading: _busy,
+                onPressed: _submit,
+              ),
+            ],
+          ),
         ),
       ],
     );

@@ -179,38 +179,38 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
       enabled: !_busy,
       onSubmitted: (_) => _test(),
     );
-    return Padding(
+    return TrColumn(
       padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              TrIcon(LucideIcons.globe, size: 16, color: context.accent),
-              const SizedBox(width: 8),
-              TrText(
-                '代理连接',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: ui.ink,
-                ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 5,
+      children: [
+        Row(
+          children: [
+            TrIcon(LucideIcons.globe, size: 16, color: context.accent),
+            const SizedBox(width: 8),
+            TrText(
+              '代理连接',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: ui.ink,
               ),
-              const Spacer(),
-              if (widget.controller.proxyUrl != null)
-                TextButton(
-                  onPressed: _busy ? null : _clear,
-                  child: const TrText('清除代理', autoContrast: false),
-                ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          TrText(
-            '分别填写协议、IP（或主机）与端口，支持 HTTP 与 SOCKS5。保存后 API、图片与动图下载都会立即使用该代理；「测试连接」会用当前输入请求一次 pixiv，但不会保存。',
-            style: ui.caption.copyWith(height: 1.5),
-          ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
+            ),
+            const Spacer(),
+            if (widget.controller.proxyUrl != null)
+              TextButton(
+                onPressed: _busy ? null : _clear,
+                child: const TrText('清除代理', autoContrast: false),
+              ),
+          ],
+        ),
+        TrText(
+          '分别填写协议、IP（或主机）与端口，支持 HTTP 与 SOCKS5。保存后 API、图片与动图下载都会立即使用该代理；「测试连接」会用当前输入请求一次 pixiv，但不会保存。',
+          style: ui.caption.copyWith(height: 1.5),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 7),
+          child: LayoutBuilder(
             builder: (context, constraints) {
               if (constraints.maxWidth < 540) {
                 return Column(
@@ -241,20 +241,25 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
               );
             },
           ),
-          if (_testResult != null) ...[
-            const SizedBox(height: 12),
-            TrNotice(
+        ),
+        if (_testResult != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 7),
+            child: TrNotice(
               _testResult!.ok
                   ? '${_testResult!.message} · 尚未保存'
                   : _testResult!.message,
               tone: _testResult!.ok ? TrTone.success : TrTone.danger,
             ),
-          ] else if (_error != null) ...[
-            const SizedBox(height: 12),
-            TrNotice(_error!, tone: TrTone.danger),
-          ],
-          const SizedBox(height: 12),
-          Wrap(
+          )
+        else if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 7),
+            child: TrNotice(_error!, tone: TrTone.danger),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 7),
+          child: Wrap(
             spacing: 9,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -276,8 +281,8 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
                 TrText('已生效：${widget.controller.proxyUrl}', style: ui.caption),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
