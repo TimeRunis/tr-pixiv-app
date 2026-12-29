@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
-import 'package:tr_pixiv/core/app_update.dart';
+import 'package:tr_pixiv/core/services/app_update.dart';
 
 void main() {
   test('版本号规范化、比较与更新检查频率', () {

@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import '../../../core/pixiv_link.dart';
+import '../../../core/utils/pixiv_link.dart';
 import '../../pages/artwork_page.dart';
 
 class PixivLinkBox extends StatefulWidget {

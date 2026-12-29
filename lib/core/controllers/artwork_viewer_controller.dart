@@ -12,7 +12,7 @@ import 'package:flutter/services.dart' show SystemChrome, SystemUiMode;
 import 'package:flutter/widgets.dart';
 import 'package:window_manager/window_manager.dart' show Window, WindowManager;
 
-import '../data/ugoira_codec.dart';
+import '../../data/ugoira_codec.dart';
 
 /// 作品查看器的交互状态：翻页、缩放与拖拽手势、控件显隐、全屏，
 /// 以及 ugoira 播放（帧索引、播放中、速度与帧定时器）。

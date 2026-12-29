@@ -10,7 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../core/network_proxy.dart';
+import '../core/services/network_proxy.dart';
 import 'models.dart';
 import 'pixiv_client.dart';
 

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
 import '../../app.dart';
-import '../../core/app_controller.dart';
+import '../../core/controllers/app_controller.dart';
 import '../../data/models.dart';
 import '../../data/pixiv_client.dart';
 import '../components/business/artwork_masonry_sliver.dart';

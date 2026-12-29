@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import '../../../core/app_controller.dart';
-import '../../../core/formatters.dart';
-import '../../../core/local_files.dart';
+import '../../../core/controllers/app_controller.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/services/local_files.dart';
 import '../../../data/pixiv_cache.dart';
 import 'cache_row.dart';
 

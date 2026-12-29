@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tr_pixiv/core/app_controller.dart';
-import 'package:tr_pixiv/core/app_update.dart';
-import 'package:tr_pixiv/core/credential_store.dart';
+import 'package:tr_pixiv/core/controllers/app_controller.dart';
+import 'package:tr_pixiv/core/services/app_update.dart';
+import 'package:tr_pixiv/core/services/credential_store.dart';
 import 'package:tr_pixiv/data/pixiv_cache.dart';
 
 import 'support/fake_pixiv_api.dart';

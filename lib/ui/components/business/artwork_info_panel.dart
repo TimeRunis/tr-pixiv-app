@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import '../../../core/formatters.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../data/models.dart';
 import '../../../data/ugoira_codec.dart';
 import '../common/expandable_caption.dart';

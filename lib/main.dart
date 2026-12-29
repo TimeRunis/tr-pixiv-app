@@ -8,9 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
-import 'core/app_controller.dart';
-import 'core/credential_store.dart';
-import 'core/network_proxy.dart';
+import 'core/controllers/app_controller.dart';
+import 'core/services/credential_store.dart';
+import 'core/services/network_proxy.dart';
 import 'data/pixiv_cache.dart';
 import 'data/pixiv_client.dart';
 import 'data/clipboard_temp_files.dart';

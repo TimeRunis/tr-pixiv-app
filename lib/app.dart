@@ -5,8 +5,8 @@ import 'package:flutter/gestures.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import 'core/app_controller.dart';
-import 'core/navigation_history.dart';
+import 'core/controllers/app_controller.dart';
+import 'core/services/navigation_history.dart';
 import 'ui/shell/app_shell.dart';
 
 const _brandBlue = Color(0xff1478e8);

@@ -1,4 +1,4 @@
-import '../data/models.dart';
+import '../../data/models.dart';
 
 class SearchOptions {
   const SearchOptions({

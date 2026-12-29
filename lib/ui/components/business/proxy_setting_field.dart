@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import '../../../core/app_controller.dart';
-import '../../../core/network_proxy.dart';
+import '../../../core/controllers/app_controller.dart';
+import '../../../core/services/network_proxy.dart';
 import '../common/tag_pill.dart';
 
 class ProxySettingField extends StatefulWidget {

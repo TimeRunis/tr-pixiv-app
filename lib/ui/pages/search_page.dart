@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
 import '../../app.dart';
-import '../../core/search_options.dart';
+import '../../core/utils/search_options.dart';
 import '../../data/curated_tags.dart';
 import '../../data/models.dart';
 import '../../data/pixiv_client.dart';

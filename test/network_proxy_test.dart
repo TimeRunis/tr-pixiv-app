@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tr_pixiv/core/app_controller.dart';
-import 'package:tr_pixiv/core/credential_store.dart';
-import 'package:tr_pixiv/core/network_proxy.dart';
+import 'package:tr_pixiv/core/controllers/app_controller.dart';
+import 'package:tr_pixiv/core/services/credential_store.dart';
+import 'package:tr_pixiv/core/services/network_proxy.dart';
 
 import 'support/fake_pixiv_api.dart';
 

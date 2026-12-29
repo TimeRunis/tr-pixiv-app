@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
-import '../core/network_proxy.dart';
+import '../core/services/network_proxy.dart';
 import 'models.dart';
 
 const pixivUserAgent =

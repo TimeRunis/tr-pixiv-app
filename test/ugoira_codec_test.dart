@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:tr_pixiv/core/credential_store.dart';
+import 'package:tr_pixiv/core/services/credential_store.dart';
 import 'package:tr_pixiv/data/models.dart';
 import 'package:tr_pixiv/data/ugoira_codec.dart';
 import 'package:tr_pixiv/data/ugoira_exporter.dart';

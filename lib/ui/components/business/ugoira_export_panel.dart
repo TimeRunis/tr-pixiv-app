@@ -7,8 +7,8 @@ import 'package:flutter/foundation.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import '../../../core/formatters.dart';
-import '../../../core/pixiv_link.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/utils/pixiv_link.dart';
 import '../../../data/android_file_saver.dart';
 import '../../../data/models.dart';
 import '../../../data/pixiv_client.dart';

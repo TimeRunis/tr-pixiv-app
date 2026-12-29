@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import '../../../core/formatters.dart';
+import '../../../core/utils/formatters.dart';
 
 class VideoBytesPreview extends StatelessWidget {
   const VideoBytesPreview({super.key, required this.bytes});

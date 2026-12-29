@@ -3,7 +3,7 @@ import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app.dart';
-import '../../../core/credential_store.dart';
+import '../../../core/services/credential_store.dart';
 import '../../../data/pixiv_client.dart';
 import 'login_webview.dart';
 

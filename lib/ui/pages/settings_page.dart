@@ -5,8 +5,8 @@ import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app.dart';
-import '../../core/app_controller.dart';
-import '../../core/app_update.dart';
+import '../../core/controllers/app_controller.dart';
+import '../../core/services/app_update.dart';
 import '../components/business/account_card.dart';
 import '../components/business/cache_settings_card.dart';
 import '../components/business/image_quality_setting_card.dart';

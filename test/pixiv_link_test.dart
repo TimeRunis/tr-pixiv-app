@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tr_pixiv/core/pixiv_link.dart';
+import 'package:tr_pixiv/core/utils/pixiv_link.dart';
 
 void main() {
   group('parsePixivLink', () {

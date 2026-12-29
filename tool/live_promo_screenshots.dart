@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tr_pixiv/app.dart';
-import 'package:tr_pixiv/core/app_controller.dart';
-import 'package:tr_pixiv/core/credential_store.dart';
+import 'package:tr_pixiv/core/controllers/app_controller.dart';
+import 'package:tr_pixiv/core/services/credential_store.dart';
 import 'package:tr_pixiv/data/pixiv_client.dart';
 import 'package:tr_pixiv/ui/components/business/artwork_card.dart';
 

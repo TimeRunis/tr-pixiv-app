@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:tr_pixiv/core/network_proxy.dart';
+import 'package:tr_pixiv/core/services/network_proxy.dart';
 import 'package:tr_pixiv/data/models.dart';
 import 'package:tr_pixiv/data/pixiv_client.dart';
 import 'package:tr_pixiv/data/ugoira_codec.dart';

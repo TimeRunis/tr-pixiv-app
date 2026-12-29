@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import '../../../core/app_controller.dart';
+import '../../../core/controllers/app_controller.dart';
 import '../../../data/curated_tags.dart';
 import '../common/section_header.dart';
 import '../common/tag_pill.dart';

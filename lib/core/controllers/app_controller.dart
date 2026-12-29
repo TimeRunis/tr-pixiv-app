@@ -8,15 +8,15 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../data/models.dart';
-import '../data/artwork_image_exporter.dart';
-import '../data/pixiv_cache.dart';
-import '../data/pixiv_client.dart';
-import '../data/ugoira_exporter.dart';
-import 'app_update.dart';
-import 'credential_store.dart';
-import 'network_proxy.dart';
-import '../data/windows_update.dart';
+import '../../data/models.dart';
+import '../../data/artwork_image_exporter.dart';
+import '../../data/pixiv_cache.dart';
+import '../../data/pixiv_client.dart';
+import '../../data/ugoira_exporter.dart';
+import '../services/app_update.dart';
+import '../services/credential_store.dart';
+import '../services/network_proxy.dart';
+import '../../data/windows_update.dart';
 
 typedef ProxyTester = Future<ProxyTestResult> Function(String? rawProxyUrl);
 typedef DirectoryPicker = Future<String?> Function();

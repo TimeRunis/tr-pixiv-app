@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import '../../../core/search_options.dart';
+import '../../../core/utils/search_options.dart';
 import '../../../data/models.dart';
 import '../common/tag_pill.dart';
 

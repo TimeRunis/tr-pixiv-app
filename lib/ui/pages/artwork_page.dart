@@ -9,8 +9,8 @@ import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app.dart';
-import '../../core/artwork_viewer_controller.dart';
-import '../../core/pixiv_link.dart';
+import '../../core/controllers/artwork_viewer_controller.dart';
+import '../../core/utils/pixiv_link.dart';
 import '../../data/artwork_image_exporter.dart';
 import '../../data/models.dart';
 import '../../data/pixiv_client.dart';
