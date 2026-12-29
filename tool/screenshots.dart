@@ -13,7 +13,7 @@ import 'package:tr_pixiv/data/models.dart';
 import 'package:tr_pixiv/data/pixiv_cache.dart';
 import 'package:tr_pixiv/data/pixiv_client.dart';
 import 'package:tr_pixiv/data/ugoira_exporter.dart';
-import 'package:tr_pixiv/ui/author_page.dart';
+import 'package:tr_pixiv/ui/pages/author_page.dart';
 
 /// 离线界面快照测试，仅用于生成 `docs/screenshots/`。
 ///

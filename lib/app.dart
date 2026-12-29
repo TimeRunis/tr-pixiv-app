@@ -7,7 +7,7 @@ import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
 import 'core/app_controller.dart';
 import 'core/navigation_history.dart';
-import 'ui/app_shell.dart';
+import 'ui/shell/app_shell.dart';
 
 const _brandBlue = Color(0xff1478e8);
 const _brandBlueDark = Color(0xff3b9cff);

@@ -1,0 +1,110 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:tr_flutter_ui/tr_flutter_ui.dart';
+
+class TagPill extends StatelessWidget {
+  const TagPill({
+    super.key,
+    required this.label,
+    this.icon,
+    this.tooltip,
+    this.onTap,
+    this.onRemove,
+    this.selected = false,
+    this.dense = false,
+    this.trailingLabel,
+    this.enabled = true,
+  });
+
+  final String label;
+  final IconData? icon;
+  final String? tooltip;
+  final VoidCallback? onTap;
+  final VoidCallback? onRemove;
+  final bool selected;
+  final bool dense;
+  final String? trailingLabel;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final ui = context.ui;
+    final interactive = enabled && (onTap != null || onRemove != null);
+    final shape = StadiumBorder(
+      side: BorderSide(
+        color: selected ? context.accent.withValues(alpha: 0.55) : ui.line,
+      ),
+    );
+    Widget content = Material(
+      color: !enabled
+          ? ui.soft.withValues(alpha: 0.45)
+          : (selected ? context.selectionTint : ui.soft),
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        customBorder: shape,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: dense ? 10 : 12,
+            vertical: dense ? 6 : 8,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: dense ? 13 : 14,
+                  color: !enabled
+                      ? ui.muted.withValues(alpha: 0.45)
+                      : (selected ? context.accent : ui.muted),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: TrText(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  color: enabled ? null : ui.muted,
+                  style: TextStyle(
+                    fontSize: dense ? 12.5 : 13,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ),
+              if (trailingLabel != null) ...[
+                const SizedBox(width: 6),
+                TrText(
+                  trailingLabel!,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: dense ? 11.5 : 12,
+                    color: enabled
+                        ? ui.muted
+                        : ui.muted.withValues(alpha: 0.55),
+                  ),
+                ),
+              ],
+              if (onRemove != null) ...[
+                const SizedBox(width: 5),
+                InkWell(
+                  onTap: onRemove,
+                  customBorder: const CircleBorder(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: Icon(LucideIcons.x, size: 13, color: ui.muted),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!interactive) content = ExcludeSemantics(child: content);
+    if (tooltip != null && tooltip!.isNotEmpty) {
+      content = TrTooltip(tooltip!, child: content);
+    }
+    return content;
+  }
+}

@@ -1,16 +1,20 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import '../app.dart';
-import '../core/pixiv_link.dart';
-import '../data/models.dart';
-import '../data/pixiv_client.dart';
+import '../../app.dart';
+import '../../data/models.dart';
+import '../../data/pixiv_client.dart';
+import '../components/business/artwork_masonry_sliver.dart';
+import '../components/business/pixiv_link_box.dart';
+import '../components/common/artwork_scroll_view.dart';
+import '../components/common/artwork_skeleton_grid.dart';
+import '../components/common/explore_card.dart';
+import '../components/common/section_header.dart';
 import 'artwork_page.dart';
-import 'explore_pages.dart';
-import 'widgets.dart';
+import 'ranking_page.dart';
+import 'recent_artworks_page.dart';
 
 class DiscoverPage extends StatefulWidget {
   const DiscoverPage({super.key, this.active = true});
@@ -124,16 +128,11 @@ class _DiscoverPageState extends State<DiscoverPage> {
           slivers: [
             SliverPadding(
               padding: EdgeInsets.fromLTRB(side, 12, side, 0),
-              sliver: const SliverToBoxAdapter(child: _PixivLinkBox()),
+              sliver: const SliverToBoxAdapter(child: PixivLinkBox()),
             ),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(side, 14, side, 0),
-              sliver: SliverToBoxAdapter(
-                child: _ExploreLinks(
-                  onOpenRanking: _openRanking,
-                  onOpenRecent: _openRecent,
-                ),
-              ),
+              sliver: SliverToBoxAdapter(child: _buildExploreLinks()),
             ),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(side, 28, side, 12),
@@ -239,230 +238,24 @@ class _DiscoverPageState extends State<DiscoverPage> {
       child: TextButton(onPressed: _load, child: const TrText('加载更多推荐')),
     );
   }
-}
 
-class _ExploreLinks extends StatelessWidget {
-  const _ExploreLinks({
-    required this.onOpenRanking,
-    required this.onOpenRecent,
-  });
-
-  final VoidCallback onOpenRanking;
-  final VoidCallback onOpenRecent;
-
-  @override
-  Widget build(BuildContext context) => TrGrid(
+  Widget _buildExploreLinks() => TrGrid(
     minWidth: 132,
     maxColumns: 2,
     gap: 12,
     children: [
-      _ExploreCard(
+      ExploreCard(
         title: 'pixiv 排行榜',
         subtitle: '每日榜单与人气作品',
         icon: LucideIcons.trophy,
-        onTap: onOpenRanking,
+        onTap: _openRanking,
       ),
-      _ExploreCard(
+      ExploreCard(
         title: '最近浏览',
         subtitle: '继续查看打开过的作品',
         icon: LucideIcons.history,
-        onTap: onOpenRecent,
+        onTap: _openRecent,
       ),
     ],
   );
-}
-
-class _ExploreCard extends StatelessWidget {
-  const _ExploreCard({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ui = context.ui;
-    return TrCard(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: context.selectionTint,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 18, color: context.accent),
-          ),
-          const SizedBox(height: 9),
-          TrText(
-            title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: ui.ink,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 3),
-          TrText(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: ui.caption.copyWith(fontSize: 11.5),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PixivLinkBox extends StatefulWidget {
-  const _PixivLinkBox();
-
-  @override
-  State<_PixivLinkBox> createState() => _PixivLinkBoxState();
-}
-
-class _PixivLinkBoxState extends State<_PixivLinkBox> {
-  final TextEditingController _controller = TextEditingController();
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _open([String? raw]) async {
-    final link = parsePixivLink(raw ?? _controller.text);
-    if (link == null) {
-      setState(() => _error = '没有识别到作品链接，请输入 pixiv 作品链接或纯数字作品 ID。');
-      return;
-    }
-    setState(() => _error = null);
-    FocusManager.instance.primaryFocus?.unfocus();
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ArtworkPage(artworkId: link.artworkId),
-      ),
-    );
-  }
-
-  Future<void> _readClipboard() async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final data = await Clipboard.getData(Clipboard.kTextPlain);
-      if (!mounted) return;
-      final text = data?.text?.trim() ?? '';
-      if (text.isEmpty) {
-        setState(() => _error = '剪贴板里没有文本。');
-        return;
-      }
-      _controller.text = text;
-      _controller.selection = TextSelection.collapsed(
-        offset: _controller.text.length,
-      );
-      final link = parsePixivLink(text);
-      if (link == null) {
-        setState(() => _error = '剪贴板里有文本，但没有识别到 pixiv 作品链接。');
-        return;
-      }
-      await _open(link.canonicalUrl);
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = '读取剪贴板失败，请检查系统权限后重试。');
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ui = context.ui;
-    return TrCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: context.selectionTint,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  LucideIcons.clipboardPaste,
-                  size: 18,
-                  color: context.accent,
-                ),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TrText(
-                      '粘贴 pixiv 作品链接',
-                      style: TextStyle(
-                        color: ui.ink,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    TrText('支持分享文案、完整链接和作品 ID', style: ui.caption),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 13),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: TrInput(
-                  controller: _controller,
-                  hint: 'https://www.pixiv.net/artworks/…',
-                  onSubmitted: (_) => _open(),
-                  error: _error,
-                ),
-              ),
-              const SizedBox(width: 8),
-              TrButton('打开', icon: LucideIcons.arrowUpRight, onPressed: _open),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TrButton(
-              '读取剪贴板',
-              style: TrButtonStyle.secondary,
-              icon: LucideIcons.clipboard,
-              loading: _busy,
-              onPressed: _readClipboard,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

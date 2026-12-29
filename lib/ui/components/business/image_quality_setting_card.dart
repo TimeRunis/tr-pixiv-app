@@ -1,0 +1,42 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:tr_flutter_ui/tr_flutter_ui.dart';
+
+import '../../../core/app_controller.dart';
+
+class ImageQualitySettingCard extends StatelessWidget {
+  const ImageQualitySettingCard({super.key, required this.controller});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final ui = context.ui;
+    return TrCard(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 9),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TrText(
+            '默认图片画质',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: ui.ink,
+            ),
+          ),
+          const SizedBox(height: 3),
+          TrText(
+            '标准图为 1200px，加载更快；原图更清晰、体积更大。查看器里仍可临时切换。',
+            style: ui.caption.copyWith(height: 1.5),
+          ),
+          const SizedBox(height: 10),
+          TrTabs(
+            const ['标准', '原图'],
+            controller.defaultOriginalImage ? 1 : 0,
+            (index) => controller.setDefaultOriginalImage(index == 1),
+          ),
+        ],
+      ),
+    );
+  }
+}

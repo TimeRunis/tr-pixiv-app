@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tr_pixiv/ui/widgets.dart';
+import 'package:tr_pixiv/ui/components/common/artwork_scroll_view.dart';
 
 void main() {
   testWidgets('作品瀑布流滚动超过阈值后可以回到顶部', (tester) async {

@@ -2,8 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import '../core/pixiv_link.dart';
-import 'artwork_page.dart';
+import '../../core/pixiv_link.dart';
+import '../pages/artwork_page.dart';
 
 /// 读取剪贴板里的 pixiv 作品链接并打开。
 ///

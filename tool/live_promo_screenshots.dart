@@ -8,7 +8,7 @@ import 'package:tr_pixiv/app.dart';
 import 'package:tr_pixiv/core/app_controller.dart';
 import 'package:tr_pixiv/core/credential_store.dart';
 import 'package:tr_pixiv/data/pixiv_client.dart';
-import 'package:tr_pixiv/ui/widgets.dart';
+import 'package:tr_pixiv/ui/components/business/artwork_card.dart';
 
 const _proxy = 'http://127.0.0.1:7897';
 const _promoPath = '../docs/promo';

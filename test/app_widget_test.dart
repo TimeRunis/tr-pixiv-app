@@ -26,13 +26,14 @@ import 'package:tr_pixiv/data/models.dart';
 import 'package:tr_pixiv/data/pixiv_cache.dart';
 import 'package:tr_pixiv/data/ugoira_codec.dart';
 import 'package:tr_pixiv/data/ugoira_exporter.dart';
-import 'package:tr_pixiv/ui/author_page.dart';
-import 'package:tr_pixiv/ui/artwork_page.dart';
-import 'package:tr_pixiv/ui/export_sheet.dart';
-import 'package:tr_pixiv/ui/login_sheet.dart' show pixivLoginUrl;
-import 'package:tr_pixiv/ui/widgets.dart'
-    show ArtworkCard, ArtworkMasonrySliver, TagPill;
-import 'package:tr_pixiv/ui/window_chrome.dart';
+import 'package:tr_pixiv/ui/components/business/artwork_card.dart';
+import 'package:tr_pixiv/ui/components/business/artwork_masonry_sliver.dart';
+import 'package:tr_pixiv/ui/components/common/tag_pill.dart';
+import 'package:tr_pixiv/ui/pages/author_page.dart';
+import 'package:tr_pixiv/ui/pages/artwork_page.dart';
+import 'package:tr_pixiv/ui/sheets/login_sheet.dart' show pixivLoginUrl;
+import 'package:tr_pixiv/ui/sheets/ugoira_export_sheet.dart';
+import 'package:tr_pixiv/ui/shell/window_chrome.dart';
 
 import 'support/fake_pixiv_api.dart';
 import 'support/fixtures.dart';

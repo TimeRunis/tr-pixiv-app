@@ -5,13 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../app.dart';
-import '../data/models.dart';
-import '../data/pixiv_cache.dart';
-import '../data/pixiv_client.dart';
+import '../../app.dart';
+import '../../data/models.dart';
+import '../../data/pixiv_cache.dart';
+import '../../data/pixiv_client.dart';
+import '../components/business/artwork_masonry_sliver.dart';
+import '../components/common/artwork_scroll_view.dart';
+import '../components/common/artwork_skeleton_grid.dart';
+import '../components/common/author_profile_skeleton.dart';
+import '../sheets/login_sheet.dart';
 import 'artwork_page.dart';
-import 'login_sheet.dart';
-import 'widgets.dart';
 
 /// 从作品卡片、作品详情或关注页进入某个画师的 pixiv 主页。
 void openAuthorPage(
@@ -296,7 +299,7 @@ class _AuthorPageState extends State<AuthorPage> {
                         TrCard(
                           padding: const EdgeInsets.all(18),
                           child: profile == null && _profileLoading
-                              ? const _AuthorProfileSkeleton()
+                              ? const AuthorProfileSkeleton()
                               : Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
@@ -570,50 +573,4 @@ class _AuthorPageState extends State<AuthorPage> {
       child: TextButton(onPressed: _loadMore, child: const TrText('加载更多')),
     );
   }
-}
-
-class _AuthorProfileSkeleton extends StatelessWidget {
-  const _AuthorProfileSkeleton();
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const TrSkeleton(width: 72, height: 72, radius: 36),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                TrSkeleton(width: 150, height: 22),
-                SizedBox(height: 9),
-                TrSkeleton(width: 105, height: 12),
-                SizedBox(height: 14),
-                Row(
-                  children: [
-                    TrSkeleton(width: 72, height: 28, radius: 14),
-                    SizedBox(width: 8),
-                    TrSkeleton(width: 72, height: 28, radius: 14),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 18),
-      const TrSkeleton(height: 12),
-      const SizedBox(height: 8),
-      const FractionallySizedBox(
-        widthFactor: .72,
-        alignment: Alignment.centerLeft,
-        child: TrSkeleton(height: 12),
-      ),
-      const SizedBox(height: 18),
-      const TrSkeleton(height: 46, radius: 23),
-    ],
-  );
 }

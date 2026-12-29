@@ -7,40 +7,20 @@ import 'package:flutter/foundation.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
-import '../core/formatters.dart';
-import '../core/pixiv_link.dart';
-import '../data/android_file_saver.dart';
-import '../data/models.dart';
-import '../data/pixiv_client.dart';
-import '../data/ugoira_codec.dart';
-import '../data/ugoira_exporter.dart';
+import '../../../core/formatters.dart';
+import '../../../core/pixiv_link.dart';
+import '../../../data/android_file_saver.dart';
+import '../../../data/models.dart';
+import '../../../data/pixiv_client.dart';
+import '../../../data/ugoira_codec.dart';
+import '../../../data/ugoira_exporter.dart';
+import '../common/bytes_preview.dart';
+import '../common/stat_pill.dart';
+import '../common/video_bytes_preview.dart';
 
-Future<void> showUgoiraExportSheet(
-  BuildContext context, {
-  required Artwork artwork,
-  required UgoiraPackage package,
-  required UgoiraExporter exporter,
-}) => showDialog<void>(
-  context: context,
-  builder: (dialogContext) => Dialog(
-    insetPadding: const EdgeInsets.all(16),
-    clipBehavior: Clip.antiAlias,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: 548,
-        maxHeight: MediaQuery.sizeOf(dialogContext).height - 32,
-      ),
-      child: _UgoiraExportPanel(
-        artwork: artwork,
-        package: package,
-        exporter: exporter,
-      ),
-    ),
-  ),
-);
-
-class _UgoiraExportPanel extends StatefulWidget {
-  const _UgoiraExportPanel({
+class UgoiraExportPanel extends StatefulWidget {
+  const UgoiraExportPanel({
+    super.key,
     required this.artwork,
     required this.package,
     required this.exporter,
@@ -51,10 +31,10 @@ class _UgoiraExportPanel extends StatefulWidget {
   final UgoiraExporter exporter;
 
   @override
-  State<_UgoiraExportPanel> createState() => _UgoiraExportPanelState();
+  State<UgoiraExportPanel> createState() => _UgoiraExportPanelState();
 }
 
-class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
+class _UgoiraExportPanelState extends State<UgoiraExportPanel> {
   bool get _usesMobileSharing =>
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
@@ -282,15 +262,15 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _StatPill(
+                    StatPill(
                       icon: LucideIcons.layers,
                       label: '${package.frameCount} 帧',
                     ),
-                    _StatPill(
+                    StatPill(
                       icon: LucideIcons.maximize,
                       label: '${package.width} × ${package.height}',
                     ),
-                    _StatPill(
+                    StatPill(
                       icon: LucideIcons.clock,
                       label: formatDuration(package.totalDurationMs),
                     ),
@@ -310,9 +290,9 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
                 if (bytes != null) ...[
                   const SizedBox(height: 16),
                   if (_tab == 2)
-                    _VideoBytesPreview(bytes: bytes)
+                    VideoBytesPreview(bytes: bytes)
                   else
-                    _BytesPreview(
+                    BytesPreview(
                       bytes: bytes,
                       label: _tab == 0 ? '动态 WebP 预览' : 'GIF 动图预览',
                     ),
@@ -497,6 +477,7 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
     );
     final save = TrButton(
       '保存',
+      style: TrButtonStyle.secondary,
       icon: LucideIcons.download,
       loading: _isBusy('save-$extension'),
       onPressed: _busy ? null : () => _saveCached(extension),
@@ -514,114 +495,4 @@ class _UgoiraExportPanelState extends State<_UgoiraExportPanel> {
       },
     );
   }
-}
-
-class _StatPill extends StatelessWidget {
-  const _StatPill({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final ui = context.ui;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: ui.soft,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: ui.muted),
-          const SizedBox(width: 5),
-          TrText(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: ui.ink,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BytesPreview extends StatelessWidget {
-  const _BytesPreview({required this.bytes, required this.label});
-
-  final Uint8List bytes;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 190,
-    decoration: BoxDecoration(
-      color: const Color(0xff111315),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Center(
-      child: Image.memory(
-        bytes,
-        fit: BoxFit.contain,
-        gaplessPlayback: true,
-        semanticLabel: label,
-        errorBuilder: (_, _, _) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(LucideIcons.imageOff, size: 24, color: Colors.white70),
-            const SizedBox(height: 8),
-            TrText(
-              '无法预览，仍可保存',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, height: 1.45),
-              background: const Color(0xff111315),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _VideoBytesPreview extends StatelessWidget {
-  const _VideoBytesPreview({required this.bytes});
-
-  final Uint8List bytes;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 190,
-    decoration: BoxDecoration(
-      color: const Color(0xff111315),
-      borderRadius: BorderRadius.circular(context.trAdaptive.componentSize(14)),
-    ),
-    child: Center(
-      child: TrColumn(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [
-          Icon(
-            LucideIcons.video,
-            size: context.trAdaptive.componentSize(28),
-            color: Colors.white70,
-          ),
-          TrText(
-            'MP4 已生成，可保存到设备',
-            background: const Color(0xff111315),
-            style: const TextStyle(fontSize: 12),
-          ),
-          TrText(
-            formatBytes(bytes.length),
-            background: const Color(0xff111315),
-            style: const TextStyle(fontSize: 12),
-          ),
-        ],
-      ),
-    ),
-  );
 }
