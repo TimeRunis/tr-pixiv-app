@@ -1556,13 +1556,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AppWindowChrome), findsOneWidget);
-    expect(find.byKey(const ValueKey('window-minimize')), findsOneWidget);
-    expect(find.byKey(const ValueKey('window-maximize')), findsOneWidget);
-    expect(find.byKey(const ValueKey('window-close')), findsOneWidget);
+    expect(find.byTooltip('最小化'), findsOneWidget);
+    expect(find.byTooltip('最大化'), findsOneWidget);
+    expect(find.byTooltip('关闭'), findsOneWidget);
     expect(find.text('TR Pixiv'), findsOneWidget);
     // 自绘标题栏出现后，侧栏不再重复显示大号品牌头。
     expect(find.text('专注看图与发现'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('window-minimize')));
+    await tester.tap(find.byTooltip('最小化'));
     await tester.pump();
     expect(tester.takeException(), isNull);
   });

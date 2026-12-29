@@ -262,7 +262,8 @@ class _AuthorPageState extends State<AuthorPage> {
         : (widget.previewAvatarUrl ?? '');
     return Scaffold(
       backgroundColor: ui.canvas,
-      appBar: TrAppBar(
+      appBar: TrAppBar.adaptive(
+        context,
         name,
         leading: TrToolButton(
           LucideIcons.arrowLeft,

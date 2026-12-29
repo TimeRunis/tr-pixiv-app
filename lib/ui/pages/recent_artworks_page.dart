@@ -32,7 +32,8 @@ class RecentArtworksPage extends StatelessWidget {
     final page = Scaffold(
       appBar: isWindows
           ? null
-          : TrAppBar(
+          : TrAppBar.adaptive(
+              context,
               '最近浏览',
               leading: TrToolButton(
                 LucideIcons.arrowLeft,

@@ -111,7 +111,8 @@ class _RankingPageState extends State<RankingPage> {
     final page = Scaffold(
       appBar: isWindows
           ? null
-          : TrAppBar(
+          : TrAppBar.adaptive(
+              context,
               'pixiv 排行榜',
               leading: TrToolButton(
                 LucideIcons.arrowLeft,

@@ -128,8 +128,7 @@ void main() {
             'assets': [
               {
                 'name': 'TR-Pixiv-1.0.1-windows-x64.zip',
-                'browser_download_url':
-                    'https://github.com/TimeRunis/tr-pixiv-app/releases/download/v1.0.1/TR-Pixiv-1.0.1-windows-x64.zip',
+                'browser_download_url': 'https://github.com/TimeRunis/tr-pixiv-app/releases/download/v1.0.1/TR-Pixiv-1.0.1-windows-x64.zip',
               },
             ],
           }),
@@ -211,10 +210,7 @@ void main() {
           200,
         );
       }
-      expect(
-        request.url.toString(),
-        '$appUpdateExpandedAssetsUrl/v1.0.2',
-      );
+      expect(request.url.toString(), '$appUpdateExpandedAssetsUrl/v1.0.2');
       return http.Response(
         '<a href="/TimeRunis/tr-pixiv-app/releases/download/v1.0.2/'
         'TR-Pixiv-1.0.2+5-android-arm64-v8a.apk" rel="nofollow">'

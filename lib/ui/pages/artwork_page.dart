@@ -436,7 +436,8 @@ class _ArtworkPageState extends State<ArtworkPage> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (ctx) => Scaffold(
-          appBar: TrAppBar(
+          appBar: TrAppBar.adaptive(
+            ctx,
             '标签：$tag',
             leading: TrToolButton(
               LucideIcons.arrowLeft,
@@ -686,7 +687,8 @@ class _ArtworkPageState extends State<ArtworkPage> {
         backgroundColor: ui.canvas,
         appBar: isWindows
             ? null
-            : TrAppBar(
+            : TrAppBar.adaptive(
+                context,
                 title,
                 leading: TrToolButton(
                   LucideIcons.arrowLeft,
