@@ -23,6 +23,7 @@ class BytesPreview extends StatelessWidget {
         fit: BoxFit.contain,
         semanticLabel: label,
         borderRadius: BorderRadius.zero,
+        placeholder: const SizedBox.shrink(),
         errorBuilder: (_, _, _) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
