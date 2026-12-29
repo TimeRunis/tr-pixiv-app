@@ -58,15 +58,7 @@ class UgoiraStage extends StatelessWidget {
                   const SizedBox(height: 14),
                   SizedBox(
                     width: 230,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: LinearProgressIndicator(
-                        value: downloadProgress,
-                        minHeight: 6,
-                        color: Colors.white,
-                        backgroundColor: Colors.white.withValues(alpha: 0.18),
-                      ),
-                    ),
+                    child: TrProgress(value: downloadProgress),
                   ),
                 ],
               ),
@@ -115,13 +107,12 @@ class UgoiraStage extends StatelessWidget {
             ZoomableMedia(
               fullScreen: viewer.fullScreen,
               child: Center(
-                child: Image.memory(
+                child: TrImage.memory(
                   key: const ValueKey('ugoira-frame'),
                   frame.bytes,
                   fit: BoxFit.contain,
-                  gaplessPlayback: true,
-                  filterQuality: FilterQuality.medium,
                   semanticLabel: 'Ugoira 第 ${frameIndex + 1} 帧',
+                  borderRadius: BorderRadius.zero,
                   errorBuilder: (_, _, _) => const ViewerMessage(
                     icon: LucideIcons.imageOff,
                     title: '无法显示这一帧',

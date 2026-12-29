@@ -18,11 +18,11 @@ class BytesPreview extends StatelessWidget {
     ),
     clipBehavior: Clip.antiAlias,
     child: Center(
-      child: Image.memory(
+      child: TrImage.memory(
         bytes,
         fit: BoxFit.contain,
-        gaplessPlayback: true,
         semanticLabel: label,
+        borderRadius: BorderRadius.zero,
         errorBuilder: (_, _, _) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
