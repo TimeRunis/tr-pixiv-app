@@ -235,7 +235,10 @@ class _DiscoverPageState extends State<DiscoverPage> {
     }
     if (_items.isEmpty) return const SizedBox(height: 12);
     return Center(
-      child: TextButton(onPressed: _load, child: const TrText('加载更多推荐')),
+      child: TextButton(
+        onPressed: _load,
+        child: const TrText('加载更多推荐', autoContrast: false),
+      ),
     );
   }
 

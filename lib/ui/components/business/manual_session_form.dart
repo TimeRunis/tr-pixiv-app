@@ -104,7 +104,7 @@ class _ManualSessionFormState extends State<ManualSessionForm> {
                   onPressed: _busy
                       ? null
                       : () => Navigator.of(context).pop(false),
-                  child: const TrText('取消'),
+                  child: const TrText('取消', autoContrast: false),
                 ),
               ),
             ),

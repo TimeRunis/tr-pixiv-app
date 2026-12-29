@@ -105,11 +105,8 @@ class _PixivWebLoginDialogState extends State<PixivWebLoginDialog> {
                       children: [
                         TrText(
                           '登录 pixiv',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: ui.ink,
-                          ),
+                          variant: TrTextVariant.title,
+                          style: TextStyle(color: ui.ink),
                         ),
                         const SizedBox(height: 2),
                         TrText(

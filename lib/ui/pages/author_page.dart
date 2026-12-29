@@ -330,9 +330,8 @@ class _AuthorPageState extends State<AuthorPage> {
                                                 name,
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
+                                                variant: TrTextVariant.h3,
                                                 style: TextStyle(
-                                                  fontSize: 22,
-                                                  fontWeight: FontWeight.w600,
                                                   color: ui.ink,
                                                   height: 1.3,
                                                 ),
@@ -571,7 +570,10 @@ class _AuthorPageState extends State<AuthorPage> {
       );
     }
     return Center(
-      child: TextButton(onPressed: _loadMore, child: const TrText('加载更多')),
+      child: TextButton(
+        onPressed: _loadMore,
+        child: const TrText('加载更多', autoContrast: false),
+      ),
     );
   }
 }

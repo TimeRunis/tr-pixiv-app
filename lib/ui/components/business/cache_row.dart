@@ -33,7 +33,10 @@ class CacheRow extends StatelessWidget {
             style: ui.caption.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(width: 4),
-          TextButton(onPressed: onClear, child: TrText(busy ? '清理中…' : '清理')),
+          TextButton(
+            onPressed: onClear,
+            child: TrText(busy ? '清理中…' : '清理', autoContrast: false),
+          ),
         ],
       ),
     );

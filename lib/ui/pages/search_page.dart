@@ -455,11 +455,8 @@ class _SearchPageState extends State<SearchPage> {
           children: [
             TrText(
               '“$title” 的搜索结果',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: ui.ink,
-              ),
+              variant: TrTextVariant.h5,
+              style: TextStyle(color: ui.ink),
             ),
             if (_total != null)
               Padding(
@@ -518,7 +515,7 @@ class _SearchPageState extends State<SearchPage> {
       child: TextButton(
         onPressed: () =>
             _search(_activeKeyword ?? '', reset: false, loadMore: true),
-        child: const TrText('加载更多'),
+        child: const TrText('加载更多', autoContrast: false),
       ),
     );
   }

@@ -21,7 +21,10 @@ class MenuActionRow extends StatelessWidget {
     return TrMenuRow(
       title,
       subtitle: TrText(subtitle, style: ui.caption),
-      trailing: TextButton(onPressed: onAction, child: TrText(actionLabel)),
+      trailing: TextButton(
+        onPressed: onAction,
+        child: TrText(actionLabel, autoContrast: false),
+      ),
     );
   }
 }

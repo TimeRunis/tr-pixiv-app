@@ -39,7 +39,7 @@ class SearchLanding extends StatelessWidget {
             icon: LucideIcons.history,
             trailing: TextButton(
               onPressed: controller.clearSearchHistory,
-              child: const TrText('清空'),
+              child: const TrText('清空', autoContrast: false),
             ),
           ),
           const SizedBox(height: 12),

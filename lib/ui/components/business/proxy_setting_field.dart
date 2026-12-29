@@ -200,7 +200,7 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
               if (widget.controller.proxyUrl != null)
                 TextButton(
                   onPressed: _busy ? null : _clear,
-                  child: const TrText('清除代理'),
+                  child: const TrText('清除代理', autoContrast: false),
                 ),
             ],
           ),

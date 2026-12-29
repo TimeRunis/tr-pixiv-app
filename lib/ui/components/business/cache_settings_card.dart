@@ -365,7 +365,10 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
                   onPressed: stats.totalFiles == 0 || _busy
                       ? null
                       : () => _clear('all'),
-                  child: TrText(_busyKind == 'all' ? '清理中…' : '全部清理'),
+                  child: TrText(
+                    _busyKind == 'all' ? '清理中…' : '全部清理',
+                    autoContrast: false,
+                  ),
                 ),
               ],
             ),

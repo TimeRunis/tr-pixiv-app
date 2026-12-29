@@ -323,7 +323,10 @@ class _FollowingPageState extends State<FollowingPage> {
       );
     }
     return Center(
-      child: TextButton(onPressed: _load, child: const TrText('加载更多')),
+      child: TextButton(
+        onPressed: _load,
+        child: const TrText('加载更多', autoContrast: false),
+      ),
     );
   }
 }

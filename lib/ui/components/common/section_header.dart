@@ -39,12 +39,8 @@ class SectionHeader extends StatelessWidget {
             children: [
               TrText(
                 title,
-                style: TextStyle(
-                  color: ui.ink,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.2,
-                ),
+                variant: TrTextVariant.h5,
+                style: TextStyle(color: ui.ink, letterSpacing: -0.2),
               ),
               if (subtitle != null) ...[
                 const SizedBox(height: 3),

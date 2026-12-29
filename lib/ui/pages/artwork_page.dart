@@ -861,10 +861,9 @@ class _ArtworkPageState extends State<ArtworkPage> {
             widget.preview ?? preview,
             child: TrText(
               preview.displayTitle,
+              variant: TrTextVariant.h3,
               style: TextStyle(
                 color: ui.ink,
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
                 height: 1.35,
                 letterSpacing: -0.3,
               ),

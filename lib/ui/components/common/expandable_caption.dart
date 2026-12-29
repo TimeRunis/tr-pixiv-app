@@ -42,7 +42,7 @@ class _ExpandableCaptionState extends State<ExpandableCaption> {
                 minimumSize: const Size(44, 36),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
               ),
-              child: TrText(_expanded ? '收起简介' : '展开全部简介'),
+              child: TrText(_expanded ? '收起简介' : '展开全部简介', autoContrast: false),
             ),
           ),
       ],
