@@ -108,12 +108,16 @@ class UgoiraStage extends StatelessWidget {
             ZoomableMedia(
               fullScreen: viewer.fullScreen,
               child: Center(
-                child: TrImage.memory(
+                // 逐帧播放用裸 Image.memory：TrImage 的 frameBuilder 在每次
+                // 换 provider 时切到占位分支并交叉淡化，高帧率下持续闪烁；
+                // gaplessPlayback 保留旧帧直到新帧解码完成。
+                child: Image.memory(
                   key: const ValueKey('ugoira-frame'),
                   frame.bytes,
                   fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.medium,
                   semanticLabel: 'Ugoira 第 ${frameIndex + 1} 帧',
-                  borderRadius: BorderRadius.zero,
                   errorBuilder: (_, _, _) => const ViewerMessage(
                     icon: LucideIcons.imageOff,
                     title: '无法显示这一帧',

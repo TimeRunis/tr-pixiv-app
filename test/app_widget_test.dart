@@ -821,6 +821,15 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('ugoira-controls')), findsNothing);
 
+    // 逐帧播放不得经过占位分支：显示控制条读取帧计数，定时器推进一帧后
+    // 计数必须翻转，且播放期间不出现占位转圈（TrImage frameBuilder 回归）。
+    await tester.tapAt(frameCenter);
+    await tester.pump();
+    final counterBefore = _ugoiraFrameCounter(tester);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(_ugoiraFrameCounter(tester), isNot(counterBefore));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
     // 释放播放器计时器，避免测试结束后仍有待触发的帧回调。
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
@@ -1730,6 +1739,16 @@ Uint8List _zipUgoiraFrames(List<Uint8List> frames) {
   }
   return Uint8List.fromList(ZipEncoder().encode(archive));
 }
+
+/// 控制条里的帧计数文本，形如 `2 / 2`（速度标签 `1×` 不含 ` / `）。
+String _ugoiraFrameCounter(WidgetTester tester) => tester
+    .widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('ugoira-controls')),
+        matching: find.textContaining(' / '),
+      ),
+    )
+    .data!;
 
 class _FakeClipboardWriter implements WebpClipboardWriter {
   Uint8List? bytes;
