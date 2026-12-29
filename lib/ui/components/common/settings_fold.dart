@@ -22,11 +22,12 @@ class SettingsFold extends StatelessWidget {
     title: title,
     expanded: expanded,
     onChanged: (_) => onToggle(),
-    child: Column(
+    child: TrColumn(
+      padding: EdgeInsets.only(top: context.trAdaptive.space(8)),
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
       children: [
         TrText(subtitle, style: context.ui.caption),
-        const SizedBox(height: 12),
         child,
       ],
     ),
