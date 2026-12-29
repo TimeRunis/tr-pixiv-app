@@ -9,6 +9,7 @@ import '../../app.dart';
 import '../../data/models.dart';
 import '../../data/pixiv_client.dart';
 import '../components/business/artwork_masonry_sliver.dart';
+import '../components/common/adaptive_tab_padding.dart';
 import '../components/common/artwork_scroll_view.dart';
 import '../components/common/artwork_skeleton_grid.dart';
 import '../components/common/section_header.dart';
@@ -162,6 +163,7 @@ class _RankingPageState extends State<RankingPage> {
                               ],
                               _mode.index,
                               (index) => _changeMode(RankingMode.values[index]),
+                              tabPaddingBuilder: adaptiveTabPadding,
                             ),
                           ),
                         ),

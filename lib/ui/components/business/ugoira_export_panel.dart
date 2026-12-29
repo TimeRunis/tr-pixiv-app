@@ -14,6 +14,7 @@ import '../../../data/models.dart';
 import '../../../data/pixiv_client.dart';
 import '../../../data/ugoira_codec.dart';
 import '../../../data/ugoira_exporter.dart';
+import '../common/adaptive_tab_padding.dart';
 import '../common/bytes_preview.dart';
 import '../common/stat_pill.dart';
 import '../common/video_bytes_preview.dart';
@@ -298,7 +299,7 @@ class _UgoiraExportPanelState extends State<UgoiraExportPanel> {
                       _error = null;
                       _status = null;
                     });
-                  }),
+                  }, tabPaddingBuilder: adaptiveTabPadding),
                 ),
                 Padding(
                   padding: EdgeInsets.only(top: adaptive.space(8)),

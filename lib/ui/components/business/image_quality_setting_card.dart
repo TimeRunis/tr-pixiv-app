@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
 import '../../../core/controllers/app_controller.dart';
+import '../common/adaptive_tab_padding.dart';
 
 class ImageQualitySettingCard extends StatelessWidget {
   const ImageQualitySettingCard({super.key, required this.controller});
@@ -37,6 +38,7 @@ class ImageQualitySettingCard extends StatelessWidget {
               const ['标准', '原图'],
               controller.defaultOriginalImage ? 1 : 0,
               (index) => controller.setDefaultOriginalImage(index == 1),
+              tabPaddingBuilder: adaptiveTabPadding,
             ),
           ),
         ],

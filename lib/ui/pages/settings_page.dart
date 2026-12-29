@@ -13,6 +13,7 @@ import '../components/business/image_quality_setting_card.dart';
 import '../components/business/login_webview.dart';
 import '../components/business/proxy_setting_field.dart';
 import '../components/business/update_settings_card.dart';
+import '../components/common/adaptive_tab_padding.dart';
 import '../components/common/menu_action_row.dart';
 import '../components/common/section_header.dart';
 import '../components/common/settings_fold.dart';
@@ -162,6 +163,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           _themeIndex(controller.themeMode),
                           (index) =>
                               controller.setThemeMode(ThemeMode.values[index]),
+                          tabPaddingBuilder: adaptiveTabPadding,
                         ),
                       ),
                     ),
