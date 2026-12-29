@@ -800,7 +800,7 @@ packages:
       path: "../../projects/tr-flutter-ui"
       relative: true
     source: path
-    version: "0.1.6"
+    version: "0.1.7"
   tray_manager:
     dependency: transitive
     description:
