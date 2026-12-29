@@ -250,6 +250,7 @@ class _SearchPageState extends State<SearchPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
+        final adaptive = context.trAdaptive;
         final baseSide = width < 640 ? 16.0 : (width < 1100 ? 24.0 : 34.0);
         final side = math.max(baseSide, (width - 1320) / 2);
         return NotificationListener<ScrollNotification>(
@@ -257,7 +258,7 @@ class _SearchPageState extends State<SearchPage> {
           child: ArtworkScrollView(
             slivers: [
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, 26, side, 0),
+                padding: EdgeInsets.fromLTRB(side, adaptive.space(26), side, 0),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -269,7 +270,7 @@ class _SearchPageState extends State<SearchPage> {
                           letterSpacing: -0.9,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      SizedBox(height: adaptive.space(6)),
                       TrText(
                         '用精选标签找灵感，输入时自动补全内置标签与 pixiv 在线联想。',
                         style: context.ui.caption.copyWith(
@@ -277,12 +278,12 @@ class _SearchPageState extends State<SearchPage> {
                           height: 1.5,
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      SizedBox(height: adaptive.space(18)),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(child: _buildSearchField()),
-                          const SizedBox(width: 10),
+                          SizedBox(width: adaptive.space(10)),
                           TrButton(
                             '搜索',
                             icon: LucideIcons.search,
@@ -291,7 +292,7 @@ class _SearchPageState extends State<SearchPage> {
                         ],
                       ),
                       if (_inputError != null) ...[
-                        const SizedBox(height: 8),
+                        SizedBox(height: adaptive.space(8)),
                         TrText(
                           _inputError!,
                           style: TextStyle(
@@ -300,7 +301,7 @@ class _SearchPageState extends State<SearchPage> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 12),
+                      SizedBox(height: adaptive.space(12)),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -326,9 +327,9 @@ class _SearchPageState extends State<SearchPage> {
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
                     side,
-                    26,
+                    adaptive.space(26),
                     side,
-                    38 + MediaQuery.paddingOf(context).bottom,
+                    adaptive.space(38) + MediaQuery.paddingOf(context).bottom,
                   ),
                   sliver: SliverToBoxAdapter(
                     child: SearchLanding(
@@ -339,14 +340,24 @@ class _SearchPageState extends State<SearchPage> {
                 )
               else ...[
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side, 22, side, 14),
+                  padding: EdgeInsets.fromLTRB(
+                    side,
+                    adaptive.space(22),
+                    side,
+                    adaptive.space(14),
+                  ),
                   sliver: SliverToBoxAdapter(
                     child: _buildResultSummary(options),
                   ),
                 ),
                 if (_loading && _items.isEmpty)
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(side, 2, side, 12),
+                    padding: EdgeInsets.fromLTRB(
+                      side,
+                      adaptive.space(2),
+                      side,
+                      adaptive.space(12),
+                    ),
                     sliver: SliverToBoxAdapter(
                       child: ArtworkSkeletonGrid(
                         minWidth: width < 640 ? 140 : 182,
@@ -355,10 +366,15 @@ class _SearchPageState extends State<SearchPage> {
                   )
                 else if (_items.isEmpty)
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(side, 4, side, 12),
+                    padding: EdgeInsets.fromLTRB(
+                      side,
+                      adaptive.space(4),
+                      side,
+                      adaptive.space(12),
+                    ),
                     sliver: SliverToBoxAdapter(
                       child: SizedBox(
-                        height: 310,
+                        height: adaptive.componentSize(310),
                         child: _error == null
                             ? TrEmptyView(
                                 '没有找到相关作品',
@@ -401,9 +417,9 @@ class _SearchPageState extends State<SearchPage> {
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
                     side,
-                    16,
+                    adaptive.space(16),
                     side,
-                    36 + MediaQuery.paddingOf(context).bottom,
+                    adaptive.space(36) + MediaQuery.paddingOf(context).bottom,
                   ),
                   sliver: SliverToBoxAdapter(child: _buildFooter()),
                 ),
@@ -444,6 +460,7 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildResultSummary(SearchOptions options) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final title = _activeKeyword ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -460,18 +477,21 @@ class _SearchPageState extends State<SearchPage> {
             ),
             if (_total != null)
               Padding(
-                padding: const EdgeInsets.only(bottom: 2),
+                padding: EdgeInsets.only(bottom: adaptive.space(2)),
                 child: TrText('共 $_total 件', style: ui.caption),
               ),
             if (_loading && _items.isNotEmpty)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 2, left: 2),
+              Padding(
+                padding: EdgeInsets.only(
+                  bottom: adaptive.space(2),
+                  left: adaptive.space(2),
+                ),
                 child: TrBusy(size: 15),
               ),
           ],
         ),
         if (_relatedTags.isNotEmpty) ...[
-          const SizedBox(height: 12),
+          SizedBox(height: adaptive.space(12)),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -489,9 +509,10 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildFooter() {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     if (_loading && _items.isNotEmpty) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 18),
+        padding: EdgeInsets.symmetric(vertical: adaptive.space(18)),
         child: const Center(child: TrBusy(size: 17)),
       );
     }
@@ -503,7 +524,7 @@ class _SearchPageState extends State<SearchPage> {
     }
     if (!_hasMore) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: EdgeInsets.symmetric(vertical: adaptive.space(20)),
         child: TrText(
           '已经看完了本次搜索的全部结果。',
           textAlign: TextAlign.center,

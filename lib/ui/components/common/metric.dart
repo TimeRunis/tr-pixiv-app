@@ -16,13 +16,14 @@ class Metric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             TrIcon(icon, size: 13, color: ui.muted),
-            const SizedBox(width: 4),
+            SizedBox(width: adaptive.space(4)),
             Flexible(
               child: TrText(
                 value,
@@ -37,7 +38,7 @@ class Metric extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 3),
+        SizedBox(height: adaptive.space(3)),
         TrText(label, style: ui.caption.copyWith(fontSize: 11.5)),
       ],
     );

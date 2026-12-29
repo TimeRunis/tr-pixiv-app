@@ -134,6 +134,7 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final protocolField = Wrap(
       spacing: 6,
       runSpacing: 6,
@@ -157,7 +158,10 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 5),
+          padding: EdgeInsets.only(
+            left: adaptive.space(4),
+            bottom: adaptive.space(5),
+          ),
           child: TrText('协议', style: ui.caption),
         ),
         protocolField,
@@ -187,7 +191,7 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
         Row(
           children: [
             TrIcon(LucideIcons.globe, size: 16, color: context.accent),
-            const SizedBox(width: 8),
+            SizedBox(width: adaptive.space(8)),
             TrText(
               '代理连接',
               style: TextStyle(
@@ -209,7 +213,7 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
           style: ui.caption.copyWith(height: 1.5),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 7),
+          padding: EdgeInsets.only(top: adaptive.space(7)),
           child: LayoutBuilder(
             builder: (context, constraints) {
               if (constraints.maxWidth < 540) {
@@ -217,13 +221,16 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     protocolBlock,
-                    const SizedBox(height: 10),
+                    SizedBox(height: adaptive.space(10)),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(child: hostField),
-                        const SizedBox(width: 10),
-                        SizedBox(width: 100, child: portField),
+                        SizedBox(width: adaptive.space(10)),
+                        SizedBox(
+                          width: adaptive.componentSize(100),
+                          child: portField,
+                        ),
                       ],
                     ),
                   ],
@@ -232,11 +239,17 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 174, child: protocolBlock),
-                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: adaptive.componentSize(174),
+                    child: protocolBlock,
+                  ),
+                  SizedBox(width: adaptive.space(10)),
                   Expanded(child: hostField),
-                  const SizedBox(width: 10),
-                  SizedBox(width: 100, child: portField),
+                  SizedBox(width: adaptive.space(10)),
+                  SizedBox(
+                    width: adaptive.componentSize(100),
+                    child: portField,
+                  ),
                 ],
               );
             },
@@ -244,7 +257,7 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
         ),
         if (_testResult != null)
           Padding(
-            padding: const EdgeInsets.only(top: 7),
+            padding: EdgeInsets.only(top: adaptive.space(7)),
             child: TrNotice(
               _testResult!.ok
                   ? '${_testResult!.message} · 尚未保存'
@@ -254,11 +267,11 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
           )
         else if (_error != null)
           Padding(
-            padding: const EdgeInsets.only(top: 7),
+            padding: EdgeInsets.only(top: adaptive.space(7)),
             child: TrNotice(_error!, tone: TrTone.danger),
           ),
         Padding(
-          padding: const EdgeInsets.only(top: 7),
+          padding: EdgeInsets.only(top: adaptive.space(7)),
           child: Wrap(
             spacing: 9,
             runSpacing: 8,

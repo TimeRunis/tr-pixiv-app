@@ -95,6 +95,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final controller = widget.controller;
     final isWindows = defaultTargetPlatform == TargetPlatform.windows;
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;
@@ -165,7 +166,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 4),
+                padding: EdgeInsets.only(top: adaptive.space(4)),
                 child: Wrap(
                   spacing: 10,
                   runSpacing: 8,
@@ -189,7 +190,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
               ),
               if (controller.updateError != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 3),
+                  padding: EdgeInsets.only(top: adaptive.space(3)),
                   child: TrNotice(
                     '检查更新失败：${controller.updateError}',
                     tone: TrTone.danger,
@@ -198,7 +199,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
               if (result != null) ...[
                 if (!result.hasUpdate)
                   Padding(
-                    padding: const EdgeInsets.only(top: 3),
+                    padding: EdgeInsets.only(top: adaptive.space(3)),
                     child: TrNotice(
                       '当前已是最新版本 ${result.currentVersion}。',
                       tone: TrTone.success,
@@ -206,7 +207,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                   )
                 else ...[
                   Padding(
-                    padding: const EdgeInsets.only(top: 3),
+                    padding: EdgeInsets.only(top: adaptive.space(3)),
                     child: TrNotice(
                       '发现新版本 ${result.latestVersion}（当前 ${result.currentVersion}）。',
                       tone: TrTone.success,
@@ -214,7 +215,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                   ),
                   if (info != null && info.notes.trim().isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 1),
+                      padding: EdgeInsets.only(top: adaptive.space(1)),
                       child: TrText(
                         info.notes,
                         style: ui.caption.copyWith(height: 1.55),
@@ -224,7 +225,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                     ),
                   if (downloading)
                     Padding(
-                      padding: const EdgeInsets.only(top: 3),
+                      padding: EdgeInsets.only(top: adaptive.space(3)),
                       child: TrProgress(
                         value: controller.updateDownloadProgress,
                         label: '正在下载更新包',
@@ -232,12 +233,12 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                     ),
                   if (extracting)
                     Padding(
-                      padding: const EdgeInsets.only(top: 3),
+                      padding: EdgeInsets.only(top: adaptive.space(3)),
                       child: const TrProgress(label: '正在解压更新包'),
                     ),
                   if (controller.updateApplyError != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 1),
+                      padding: EdgeInsets.only(top: adaptive.space(1)),
                       child: TrNotice(
                         controller.updateApplyError!,
                         tone: TrTone.danger,
@@ -245,7 +246,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                     ),
                   if (controller.updateDownloadError != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 1),
+                      padding: EdgeInsets.only(top: adaptive.space(1)),
                       child: TrNotice(
                         controller.updateDownloadError!,
                         tone: TrTone.danger,
@@ -253,7 +254,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                     ),
                   if (controller.updateExtractError != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 1),
+                      padding: EdgeInsets.only(top: adaptive.space(1)),
                       child: TrNotice(
                         controller.updateExtractError!,
                         tone: TrTone.danger,
@@ -261,7 +262,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                     ),
                   if (extractedPath != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 1),
+                      padding: EdgeInsets.only(top: adaptive.space(1)),
                       child: TrNotice(
                         '更新包已下载并自动解压：$extractedName',
                         tone: TrTone.success,
@@ -269,14 +270,14 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                     )
                   else if (downloadedName != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 1),
+                      padding: EdgeInsets.only(top: adaptive.space(1)),
                       child: TrNotice(
                         '更新包已下载：$downloadedName',
                         tone: TrTone.success,
                       ),
                     ),
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
+                    padding: EdgeInsets.only(top: adaptive.space(4)),
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -349,7 +350,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
                 style: ui.caption.copyWith(height: 1.5),
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 4),
+                padding: EdgeInsets.only(top: adaptive.space(4)),
                 child: TrLink(
                   appUpdateRepository,
                   icon: LucideIcons.externalLink,

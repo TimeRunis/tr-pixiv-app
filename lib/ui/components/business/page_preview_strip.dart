@@ -20,6 +20,7 @@ class PagePreviewStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -42,7 +43,7 @@ class PagePreviewStrip extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 9),
+        SizedBox(height: adaptive.space(9)),
         if (pages.isEmpty)
           const TrSkeleton(height: 82)
         else
@@ -57,13 +58,14 @@ class PagePreviewStrip extends StatelessWidget {
                 },
               ),
               child: SizedBox(
-                height: 82,
+                height: adaptive.componentSize(82),
                 child: ListView.separated(
                   key: const ValueKey('artwork-page-previews'),
                   controller: viewer.pagePreviewScrollController,
                   scrollDirection: Axis.horizontal,
                   itemCount: pages.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  separatorBuilder: (_, _) =>
+                      SizedBox(width: adaptive.space(8)),
                   itemBuilder: (context, index) {
                     final page = pages[index];
                     final selected = index == viewer.pageIndex;
@@ -76,18 +78,22 @@ class PagePreviewStrip extends StatelessWidget {
                         onTap: () => viewer.goToPage(index),
                         child: AnimatedContainer(
                           duration: context.feedbackTime,
-                          width: 62,
-                          padding: const EdgeInsets.all(2),
+                          width: adaptive.componentSize(62),
+                          padding: EdgeInsets.all(adaptive.space(2)),
                           decoration: BoxDecoration(
                             color: selected ? context.accent : ui.soft,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(
+                              adaptive.componentSize(10),
+                            ),
                             border: Border.all(
                               color: selected ? context.accent : ui.line,
                               width: selected ? 2 : 1,
                             ),
                           ),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(7),
+                            borderRadius: BorderRadius.circular(
+                              adaptive.componentSize(7),
+                            ),
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
@@ -98,16 +104,18 @@ class PagePreviewStrip extends StatelessWidget {
                                 Align(
                                   alignment: Alignment.bottomRight,
                                   child: Container(
-                                    margin: const EdgeInsets.all(3),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 1,
+                                    margin: EdgeInsets.all(adaptive.space(3)),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: adaptive.space(4),
+                                      vertical: adaptive.space(1),
                                     ),
                                     decoration: BoxDecoration(
                                       color: Colors.black.withValues(
                                         alpha: 0.68,
                                       ),
-                                      borderRadius: BorderRadius.circular(4),
+                                      borderRadius: BorderRadius.circular(
+                                        adaptive.componentSize(4),
+                                      ),
                                     ),
                                     child: TrText(
                                       '${index + 1}',

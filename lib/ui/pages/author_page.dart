@@ -272,7 +272,7 @@ class _AuthorPageState extends State<AuthorPage> {
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 6),
+            padding: EdgeInsets.only(right: context.trAdaptive.space(6)),
             child: TrToolButton(
               LucideIcons.externalLink,
               '在 pixiv 查看画师主页',
@@ -284,6 +284,7 @@ class _AuthorPageState extends State<AuthorPage> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
+          final adaptive = context.trAdaptive;
           final baseSide = width < 640 ? 16.0 : (width < 1100 ? 24.0 : 34.0);
           final side = math.max(baseSide, (width - 1320) / 2);
           final minWidth = width < 640 ? 140.0 : 182.0;
@@ -292,7 +293,12 @@ class _AuthorPageState extends State<AuthorPage> {
             child: ArtworkScrollView(
               slivers: [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side, 24, side, 0),
+                  padding: EdgeInsets.fromLTRB(
+                    side,
+                    adaptive.space(24),
+                    side,
+                    0,
+                  ),
                   sliver: SliverToBoxAdapter(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -320,7 +326,7 @@ class _AuthorPageState extends State<AuthorPage> {
                                                       controller.imageService,
                                                 ),
                                         ),
-                                        const SizedBox(width: 14),
+                                        SizedBox(width: adaptive.space(14)),
                                         Expanded(
                                           child: Column(
                                             crossAxisAlignment:
@@ -336,14 +342,18 @@ class _AuthorPageState extends State<AuthorPage> {
                                                   height: 1.3,
                                                 ),
                                               ),
-                                              const SizedBox(height: 4),
+                                              SizedBox(
+                                                height: adaptive.space(4),
+                                              ),
                                               TrText(
                                                 profile?.pixivId != null
                                                     ? '@${profile!.pixivId}'
                                                     : 'pixiv #${widget.userId}',
                                                 style: ui.caption,
                                               ),
-                                              const SizedBox(height: 9),
+                                              SizedBox(
+                                                height: adaptive.space(9),
+                                              ),
                                               Wrap(
                                                 spacing: 7,
                                                 runSpacing: 6,
@@ -379,7 +389,7 @@ class _AuthorPageState extends State<AuthorPage> {
                                     ),
                                     if (profile?.comment.isNotEmpty ==
                                         true) ...[
-                                      const SizedBox(height: 14),
+                                      SizedBox(height: adaptive.space(14)),
                                       TrText(
                                         profile!.comment,
                                         style: TextStyle(
@@ -389,14 +399,14 @@ class _AuthorPageState extends State<AuthorPage> {
                                         ),
                                       ),
                                     ],
-                                    const SizedBox(height: 15),
+                                    SizedBox(height: adaptive.space(15)),
                                     if (_profileError != null &&
                                         profile == null) ...[
                                       TrNotice(
                                         _profileError!,
                                         tone: TrTone.danger,
                                       ),
-                                      const SizedBox(height: 10),
+                                      SizedBox(height: adaptive.space(10)),
                                       Align(
                                         alignment: Alignment.centerLeft,
                                         child: TrButton(
@@ -450,7 +460,7 @@ class _AuthorPageState extends State<AuthorPage> {
                                   ],
                                 ),
                         ),
-                        const SizedBox(height: 22),
+                        SizedBox(height: adaptive.space(22)),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
@@ -465,7 +475,7 @@ class _AuthorPageState extends State<AuthorPage> {
                                       letterSpacing: -0.4,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
+                                  SizedBox(height: adaptive.space(4)),
                                   TrText(
                                     '最新作品在前 · 插画、动图与漫画',
                                     style: ui.caption,
@@ -480,24 +490,34 @@ class _AuthorPageState extends State<AuthorPage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: adaptive.space(16)),
                       ],
                     ),
                   ),
                 ),
                 if (_worksLoading && _works.isEmpty)
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(side, 2, side, 12),
+                    padding: EdgeInsets.fromLTRB(
+                      side,
+                      adaptive.space(2),
+                      side,
+                      adaptive.space(12),
+                    ),
                     sliver: SliverToBoxAdapter(
                       child: ArtworkSkeletonGrid(count: 6, minWidth: minWidth),
                     ),
                   )
                 else if (_works.isEmpty)
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(side, 2, side, 12),
+                    padding: EdgeInsets.fromLTRB(
+                      side,
+                      adaptive.space(2),
+                      side,
+                      adaptive.space(12),
+                    ),
                     sliver: SliverToBoxAdapter(
                       child: SizedBox(
-                        height: 280,
+                        height: adaptive.componentSize(280),
                         child: _worksError == null
                             ? TrEmptyView(
                                 '还没有公开作品',
@@ -536,7 +556,12 @@ class _AuthorPageState extends State<AuthorPage> {
                     ),
                   ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side, 18, side, 36),
+                  padding: EdgeInsets.fromLTRB(
+                    side,
+                    adaptive.space(18),
+                    side,
+                    adaptive.space(36),
+                  ),
                   sliver: SliverToBoxAdapter(child: _buildFooter()),
                 ),
               ],
@@ -549,9 +574,10 @@ class _AuthorPageState extends State<AuthorPage> {
 
   Widget _buildFooter() {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     if (_loadingMore) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 18),
+        padding: EdgeInsets.symmetric(vertical: adaptive.space(18)),
         child: const Center(child: TrBusy(size: 17)),
       );
     }
@@ -561,7 +587,7 @@ class _AuthorPageState extends State<AuthorPage> {
     if (_works.isEmpty) return const SizedBox.shrink();
     if (!_hasMore) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 18),
+        padding: EdgeInsets.symmetric(vertical: adaptive.space(18)),
         child: TrText(
           '已展示全部 $_totalWorks 件作品。',
           textAlign: TextAlign.center,

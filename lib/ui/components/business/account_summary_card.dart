@@ -16,6 +16,7 @@ class AccountSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final signedIn = controller.signedIn;
     final subtitle = signedIn
         ? (controller.allowR18 ? '已登录 · R-18 搜索已开启' : '已登录 · 可以使用完整搜索')
@@ -30,8 +31,8 @@ class AccountSummaryCard extends StatelessWidget {
       borderColor: signedIn ? context.accent : ui.line,
       onTap: onTap,
       leading: Container(
-        width: 34,
-        height: 34,
+        width: adaptive.componentSize(34),
+        height: adaptive.componentSize(34),
         decoration: BoxDecoration(
           color: signedIn ? context.accent.withValues(alpha: 0.14) : ui.soft,
           shape: BoxShape.circle,

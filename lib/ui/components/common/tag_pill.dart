@@ -28,6 +28,7 @@ class TagPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final interactive = enabled && (onTap != null || onRemove != null);
     final shape = StadiumBorder(
       side: BorderSide(
@@ -45,8 +46,8 @@ class TagPill extends StatelessWidget {
         customBorder: shape,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: dense ? 10 : 12,
-            vertical: dense ? 6 : 8,
+            horizontal: adaptive.space(dense ? 10 : 12),
+            vertical: adaptive.space(dense ? 6 : 8),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -59,7 +60,7 @@ class TagPill extends StatelessWidget {
                       ? ui.muted.withValues(alpha: 0.45)
                       : (selected ? context.accent : ui.muted),
                 ),
-                const SizedBox(width: 6),
+                SizedBox(width: adaptive.space(6)),
               ],
               Flexible(
                 child: TrText(
@@ -73,7 +74,7 @@ class TagPill extends StatelessWidget {
                 ),
               ),
               if (trailingLabel != null) ...[
-                const SizedBox(width: 6),
+                SizedBox(width: adaptive.space(6)),
                 TrText(
                   trailingLabel!,
                   overflow: TextOverflow.ellipsis,
@@ -86,12 +87,12 @@ class TagPill extends StatelessWidget {
                 ),
               ],
               if (onRemove != null) ...[
-                const SizedBox(width: 5),
+                SizedBox(width: adaptive.space(5)),
                 InkWell(
                   onTap: onRemove,
                   customBorder: const CircleBorder(),
                   child: Padding(
-                    padding: const EdgeInsets.all(2),
+                    padding: EdgeInsets.all(adaptive.space(2)),
                     child: TrIcon(LucideIcons.x, size: 13, color: ui.muted),
                   ),
                 ),

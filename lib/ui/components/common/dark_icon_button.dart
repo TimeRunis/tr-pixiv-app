@@ -18,6 +18,7 @@ class DarkIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
+    final adaptive = context.trAdaptive;
     final foreground = enabled
         ? Colors.white
         : Colors.white.withValues(alpha: 0.34);
@@ -31,15 +32,15 @@ class DarkIconButton extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: trailingLabel == null ? 8 : 10,
-              vertical: 8,
+              horizontal: adaptive.space(trailingLabel == null ? 8 : 10),
+              vertical: adaptive.space(8),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) TrIcon(icon, size: 18, color: foreground),
                 if (icon != null && trailingLabel != null)
-                  const SizedBox(width: 5),
+                  SizedBox(width: adaptive.space(5)),
                 if (trailingLabel != null)
                   TrText(
                     trailingLabel!,

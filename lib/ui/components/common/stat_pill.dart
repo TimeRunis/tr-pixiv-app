@@ -10,8 +10,12 @@ class StatPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: EdgeInsets.symmetric(
+        horizontal: adaptive.space(10),
+        vertical: adaptive.space(6),
+      ),
       decoration: BoxDecoration(
         color: ui.soft,
         borderRadius: BorderRadius.circular(999),
@@ -20,7 +24,7 @@ class StatPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           TrIcon(icon, size: 13, color: ui.muted),
-          const SizedBox(width: 5),
+          SizedBox(width: adaptive.space(5)),
           TrText(
             label,
             style: TextStyle(

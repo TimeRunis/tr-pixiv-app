@@ -46,6 +46,7 @@ class _SearchFilterFormState extends State<SearchFilterForm> {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     Widget group(String title, String hint, Widget chips, {String? footnote}) =>
         TrColumn(
           padding: EdgeInsets.zero,
@@ -61,17 +62,20 @@ class _SearchFilterFormState extends State<SearchFilterForm> {
               ),
             ),
             TrText(hint, style: ui.caption.copyWith(fontSize: 12)),
-            Padding(padding: const EdgeInsets.only(top: 6), child: chips),
+            Padding(
+              padding: EdgeInsets.only(top: adaptive.space(6)),
+              child: chips,
+            ),
             if (footnote != null)
               Padding(
-                padding: const EdgeInsets.only(top: 4),
+                padding: EdgeInsets.only(top: adaptive.space(4)),
                 child: TrText(
                   footnote,
                   style: ui.caption.copyWith(fontSize: 12, height: 1.45),
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.only(top: 11),
+              padding: EdgeInsets.only(top: adaptive.space(11)),
               child: const Divider(),
             ),
           ],

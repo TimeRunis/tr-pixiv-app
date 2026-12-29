@@ -26,6 +26,7 @@ class ArtworkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final avatarUrl = artwork.authorAvatarUrl;
     final showBookmarks = artwork.bookmarkCount > 0;
     final cardMetric = showBookmarks
@@ -72,8 +73,8 @@ class ArtworkCard extends StatelessWidget {
                             label: '动图，点击查看播放',
                             child: Container(
                               key: ValueKey('ugoira-play-${artwork.id}'),
-                              width: 42,
-                              height: 42,
+                              width: adaptive.componentSize(42),
+                              height: adaptive.componentSize(42),
                               decoration: BoxDecoration(
                                 color: const Color(0xa60f1115),
                                 shape: BoxShape.circle,
@@ -119,10 +120,10 @@ class ArtworkCard extends StatelessWidget {
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(
-              12,
-              compact ? 9 : 11,
-              12,
-              compact ? 10 : 12,
+              adaptive.space(12),
+              adaptive.space(compact ? 9 : 11),
+              adaptive.space(12),
+              adaptive.space(compact ? 10 : 12),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,7 +142,7 @@ class ArtworkCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: adaptive.space(8)),
                 TrRow(
                   key: ValueKey('artwork-author-${artwork.id}'),
                   onTap: authorTap,
@@ -187,7 +188,7 @@ class ArtworkCard extends StatelessWidget {
                               size: 12,
                               color: ui.muted,
                             ),
-                            const SizedBox(width: 3),
+                            SizedBox(width: adaptive.space(3)),
                             TrText(
                               formatCount(cardMetric),
                               style: TextStyle(
@@ -224,19 +225,23 @@ class _ImageBadge extends StatelessWidget {
         ? const Color(0xddb3261e)
         : const Color(0xcc16181d);
     final foreground = readableOn(background);
+    final adaptive = context.trAdaptive;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: EdgeInsets.symmetric(
+          horizontal: adaptive.space(8),
+          vertical: adaptive.space(4),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
               TrIcon(icon, size: 12, color: foreground),
-              const SizedBox(width: 4),
+              SizedBox(width: adaptive.space(4)),
             ],
             TrText(
               label,

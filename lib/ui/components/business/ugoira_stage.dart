@@ -40,6 +40,7 @@ class UgoiraStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final adaptive = context.trAdaptive;
     if (loading && package == null) {
       return Stack(
         fit: StackFit.expand,
@@ -50,14 +51,14 @@ class UgoiraStage extends StatelessWidget {
           ),
           Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 42),
+              padding: EdgeInsets.symmetric(horizontal: adaptive.space(42)),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const TrBusy(size: 22),
-                  const SizedBox(height: 14),
+                  SizedBox(height: adaptive.space(14)),
                   SizedBox(
-                    width: 230,
+                    width: adaptive.componentSize(230),
                     child: TrProgress(value: downloadProgress),
                   ),
                 ],
@@ -138,7 +139,9 @@ class UgoiraStage extends StatelessWidget {
                         onTap: viewer.togglePlay,
                       ),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: adaptive.space(8),
+                        ),
                         child: TrText(
                           '${frameIndex + 1} / ${currentPackage.frameCount}',
                           style: const TextStyle(
@@ -148,13 +151,13 @@ class UgoiraStage extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 2),
+                      SizedBox(width: adaptive.space(2)),
                       Container(
                         width: 1,
-                        height: 16,
+                        height: adaptive.componentSize(16),
                         color: Colors.white.withValues(alpha: 0.18),
                       ),
-                      const SizedBox(width: 4),
+                      SizedBox(width: adaptive.space(4)),
                       DarkIconButton(
                         tooltip: '切换播放速度',
                         onTap: viewer.cycleSpeed,

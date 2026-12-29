@@ -63,6 +63,7 @@ class _ManualSessionFormState extends State<ManualSessionForm> {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return TrColumn(
       padding: EdgeInsets.zero,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -73,7 +74,7 @@ class _ManualSessionFormState extends State<ManualSessionForm> {
           style: ui.caption.copyWith(fontSize: 13, height: 1.6),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 8),
+          padding: EdgeInsets.only(top: adaptive.space(8)),
           child: TrInput(
             controller: _controller,
             hint: 'PHPSESSID=…',
@@ -85,7 +86,7 @@ class _ManualSessionFormState extends State<ManualSessionForm> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 2),
+          padding: EdgeInsets.only(top: adaptive.space(2)),
           child: Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -100,7 +101,7 @@ class _ManualSessionFormState extends State<ManualSessionForm> {
           style: ui.caption.copyWith(height: 1.5),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 12),
+          padding: EdgeInsets.only(top: adaptive.space(12)),
           child: Row(
             children: [
               Expanded(

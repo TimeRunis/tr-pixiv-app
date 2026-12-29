@@ -811,6 +811,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
 
   Widget _buildInfoPanel(BuildContext context, {required bool scrollable}) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final detail = _detail;
     final preview = detail?.artwork ?? widget.preview;
     final Widget content = ArtworkInfoPanel(
@@ -843,7 +844,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
               (_pages.length > 1 ||
                   ((_loading || _mediaLoading) && preview.pageCount > 1))) ...[
             PagePreviewStrip(viewer: _viewer, pages: _pages),
-            const SizedBox(height: 20),
+            SizedBox(height: adaptive.space(20)),
           ],
           AuthorRow(
             artwork: preview,
@@ -856,7 +857,7 @@ class _ArtworkPageState extends State<ArtworkPage> {
             onToggleFollow: _toggleAuthorFollow,
             onRetryProfile: _loadAuthorProfile,
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: adaptive.space(18)),
           ArtworkHero.title(
             widget.preview ?? preview,
             child: TrText(
@@ -876,12 +877,22 @@ class _ArtworkPageState extends State<ArtworkPage> {
     if (scrollable) {
       return SingleChildScrollView(
         key: const PageStorageKey('artwork-info'),
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
+        padding: EdgeInsets.fromLTRB(
+          adaptive.space(24),
+          adaptive.space(24),
+          adaptive.space(24),
+          adaptive.space(36),
+        ),
         child: panel,
       );
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 32),
+      padding: EdgeInsets.fromLTRB(
+        adaptive.space(18),
+        adaptive.space(20),
+        adaptive.space(18),
+        adaptive.space(32),
+      ),
       child: panel,
     );
   }

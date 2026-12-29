@@ -12,6 +12,7 @@ class QualityTagCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return TrCard(
       padding: const EdgeInsets.all(14),
       onTap: onTap,
@@ -21,11 +22,13 @@ class QualityTagCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 29,
-                height: 29,
+                width: adaptive.componentSize(29),
+                height: adaptive.componentSize(29),
                 decoration: BoxDecoration(
                   color: context.selectionTint,
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(
+                    adaptive.componentSize(9),
+                  ),
                 ),
                 child: TrIcon(
                   LucideIcons.bookmark,
@@ -37,7 +40,7 @@ class QualityTagCard extends StatelessWidget {
               TrIcon(LucideIcons.arrowUpRight, size: 15, color: ui.muted),
             ],
           ),
-          const SizedBox(height: 11),
+          SizedBox(height: adaptive.space(11)),
           TrText(
             tag.displayName,
             style: TextStyle(
@@ -46,14 +49,14 @@ class QualityTagCard extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: adaptive.space(4)),
           TrText(
             tag.note ?? '',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: ui.caption.copyWith(fontSize: 12.2, height: 1.45),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: adaptive.space(8)),
           TrText(
             tag.tag,
             maxLines: 1,

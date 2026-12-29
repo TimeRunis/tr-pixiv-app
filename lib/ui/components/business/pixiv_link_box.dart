@@ -74,6 +74,7 @@ class _PixivLinkBoxState extends State<PixivLinkBox> {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return TrCard(
       padding: const EdgeInsets.all(16),
       child: TrColumn(
@@ -84,11 +85,13 @@ class _PixivLinkBoxState extends State<PixivLinkBox> {
           Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: adaptive.componentSize(36),
+                height: adaptive.componentSize(36),
                 decoration: BoxDecoration(
                   color: context.selectionTint,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(
+                    adaptive.componentSize(12),
+                  ),
                 ),
                 child: TrIcon(
                   LucideIcons.clipboardPaste,
@@ -96,7 +99,7 @@ class _PixivLinkBoxState extends State<PixivLinkBox> {
                   color: context.accent,
                 ),
               ),
-              const SizedBox(width: 11),
+              SizedBox(width: adaptive.space(11)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,7 +112,7 @@ class _PixivLinkBoxState extends State<PixivLinkBox> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: adaptive.space(2)),
                     TrText('支持分享文案、完整链接和作品 ID', style: ui.caption),
                   ],
                 ),
@@ -117,7 +120,7 @@ class _PixivLinkBoxState extends State<PixivLinkBox> {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 7),
+            padding: EdgeInsets.only(top: adaptive.space(7)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -129,7 +132,7 @@ class _PixivLinkBoxState extends State<PixivLinkBox> {
                     error: _error,
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: adaptive.space(8)),
                 TrButton(
                   '打开',
                   icon: LucideIcons.arrowUpRight,

@@ -96,6 +96,7 @@ class ArtworkViewerStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detail = this.detail;
+    final adaptive = context.trAdaptive;
     if (loading || detail == null) {
       return Stack(
         fit: StackFit.expand,
@@ -246,8 +247,8 @@ class ArtworkViewerStage extends StatelessWidget {
               child: DarkPill(
                 key: const ValueKey('image-actions'),
                 child: imageBusy
-                    ? const Padding(
-                        padding: EdgeInsets.all(8),
+                    ? Padding(
+                        padding: EdgeInsets.all(adaptive.space(8)),
                         child: TrBusy(size: 16),
                       )
                     : Row(
@@ -307,7 +308,9 @@ class ArtworkViewerStage extends StatelessWidget {
                                 : null,
                           ),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: adaptive.space(8),
+                            ),
                             child: TrText(
                               '${viewer.pageIndex + 1} / ${pages.length}',
                               style: const TextStyle(

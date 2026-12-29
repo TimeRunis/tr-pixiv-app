@@ -19,6 +19,7 @@ class TagOptionsOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return Align(
       alignment: Alignment.topLeft,
       child: Material(
@@ -27,7 +28,7 @@ class TagOptionsOverlay extends StatelessWidget {
         shadowColor: Colors.black26,
         shape: RoundedRectangleBorder(
           side: BorderSide(color: ui.line),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(adaptive.componentSize(16)),
         ),
         clipBehavior: Clip.antiAlias,
         child: SizedBox(
@@ -35,7 +36,7 @@ class TagOptionsOverlay extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 384),
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              padding: EdgeInsets.symmetric(vertical: adaptive.space(6)),
               shrinkWrap: true,
               itemCount: options.length,
               itemBuilder: (context, index) {
@@ -63,18 +64,20 @@ class TagOptionsOverlay extends StatelessWidget {
                   key: ValueKey('tag-option-${option.tag}'),
                   onTap: () => onSelected(option),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 9,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: adaptive.space(14),
+                      vertical: adaptive.space(9),
                     ),
                     child: Row(
                       children: [
                         Container(
-                          width: 32,
-                          height: 32,
+                          width: adaptive.componentSize(32),
+                          height: adaptive.componentSize(32),
                           decoration: BoxDecoration(
                             color: ui.soft,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(
+                              adaptive.componentSize(10),
+                            ),
                           ),
                           child: TrIcon(
                             option.curated ? LucideIcons.tags : LucideIcons.tag,
@@ -82,7 +85,7 @@ class TagOptionsOverlay extends StatelessWidget {
                             color: option.curated ? context.accent : ui.muted,
                           ),
                         ),
-                        const SizedBox(width: 11),
+                        SizedBox(width: adaptive.space(11)),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,11 +105,11 @@ class TagOptionsOverlay extends StatelessWidget {
                                     ),
                                   ),
                                   if (option.curated) ...[
-                                    const SizedBox(width: 7),
+                                    SizedBox(width: adaptive.space(7)),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: adaptive.space(6),
+                                        vertical: adaptive.space(2),
                                       ),
                                       decoration: BoxDecoration(
                                         color: context.selectionTint,
@@ -127,7 +130,7 @@ class TagOptionsOverlay extends StatelessWidget {
                                 ],
                               ),
                               if (subtitleParts.isNotEmpty) ...[
-                                const SizedBox(height: 2),
+                                SizedBox(height: adaptive.space(2)),
                                 TrText(
                                   subtitleParts.join(' · '),
                                   maxLines: 1,
@@ -138,7 +141,7 @@ class TagOptionsOverlay extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: adaptive.space(8)),
                         TrIcon(
                           LucideIcons.arrowUpRight,
                           size: 14,

@@ -19,30 +19,36 @@ class ViewerMessage extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TrIcon(icon, size: 32, color: Colors.white70),
-          const SizedBox(height: 14),
-          TrText(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            background: viewerBackground,
-          ),
-          const SizedBox(height: 7),
-          TrText(
-            detail,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, height: 1.55),
-            background: viewerBackground,
-          ),
-          if (action != null) ...[const SizedBox(height: 16), action!],
-        ],
+  Widget build(BuildContext context) {
+    final adaptive = context.trAdaptive;
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(adaptive.space(28)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TrIcon(icon, size: 32, color: Colors.white70),
+            SizedBox(height: adaptive.space(14)),
+            TrText(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              background: viewerBackground,
+            ),
+            SizedBox(height: adaptive.space(7)),
+            TrText(
+              detail,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, height: 1.55),
+              background: viewerBackground,
+            ),
+            if (action != null) ...[
+              SizedBox(height: adaptive.space(16)),
+              action!,
+            ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

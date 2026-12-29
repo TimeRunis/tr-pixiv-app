@@ -33,11 +33,12 @@ class AuthorRow extends StatelessWidget {
   final ValueChanged<String> onToggleFollow;
   final ValueChanged<String> onRetryProfile;
 
-  Widget _followButton(String authorId) {
+  Widget _followButton(BuildContext context, String authorId) {
+    final adaptive = context.trAdaptive;
     if (authorProfileLoading) {
-      return const SizedBox(
-        width: 74,
-        height: 36,
+      return SizedBox(
+        width: adaptive.componentSize(74),
+        height: adaptive.componentSize(36),
         child: Center(child: TrBusy(size: 16)),
       );
     }
@@ -74,6 +75,7 @@ class AuthorRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final source = preview ?? artwork;
     final sameAuthor = preview?.authorId == artwork.authorId;
     final avatarUrl = [
@@ -139,20 +141,24 @@ class AuthorRow extends StatelessWidget {
     if (artwork.authorId.isEmpty) return author;
     final follow = !detailLoaded
         ? const TrSkeleton(width: 74, height: 36)
-        : _followButton(artwork.authorId);
+        : _followButton(context, artwork.authorId);
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < 320 ||
             MediaQuery.textScalerOf(context).scale(15) > 18) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [author, const SizedBox(height: 8), follow],
+            children: [
+              author,
+              SizedBox(height: adaptive.space(8)),
+              follow,
+            ],
           );
         }
         return Row(
           children: [
             Expanded(child: author),
-            const SizedBox(width: 8),
+            SizedBox(width: adaptive.space(8)),
             follow,
           ],
         );

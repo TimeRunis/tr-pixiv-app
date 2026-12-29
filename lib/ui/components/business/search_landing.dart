@@ -20,6 +20,7 @@ class SearchLanding extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final history = controller.searchHistory;
     final quality = tagsInCategory('quality');
     final categoryIcons = <String, IconData>{
@@ -42,7 +43,7 @@ class SearchLanding extends StatelessWidget {
               child: const TrText('清空', autoContrast: false),
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: adaptive.space(12)),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -57,14 +58,14 @@ class SearchLanding extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 30),
+          SizedBox(height: adaptive.space(30)),
         ],
         SectionHeader(
           title: '高收藏精选',
           subtitle: '用 pixiv 常见的收藏数标签，直接找到经得起回看的作品',
           icon: LucideIcons.badgeCheck,
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: adaptive.space(12)),
         TrGrid(
           minWidth: 150,
           maxColumns: 5,
@@ -78,12 +79,12 @@ class SearchLanding extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: adaptive.space(12)),
         TrText(
           '收藏数标签由投稿者自行添加；收藏门槛越高，样本越少，也越接近大众口碑。',
           style: ui.caption.copyWith(height: 1.5),
         ),
-        const SizedBox(height: 30),
+        SizedBox(height: adaptive.space(30)),
         for (final category in curatedCategories)
           if (category.id != 'quality') ...[
             SectionHeader(
@@ -91,7 +92,7 @@ class SearchLanding extends StatelessWidget {
               subtitle: category.subtitle,
               icon: categoryIcons[category.id],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: adaptive.space(12)),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -105,19 +106,19 @@ class SearchLanding extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 28),
+            SizedBox(height: adaptive.space(28)),
           ],
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(adaptive.space(14)),
           decoration: BoxDecoration(
             color: ui.soft,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(adaptive.componentSize(14)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TrIcon(LucideIcons.info, size: 16, color: ui.muted),
-              const SizedBox(width: 9),
+              SizedBox(width: adaptive.space(9)),
               Expanded(
                 child: TrText(
                   '点按标签即可搜索。输入时，内置精选与 pixiv 在线联想会一起出现在补全候选里；在线数据不可用时会自动保留本地候选。',

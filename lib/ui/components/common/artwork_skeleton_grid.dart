@@ -16,6 +16,7 @@ class ArtworkSkeletonGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return TrGrid(
       minWidth: minWidth,
       maxColumns: maxColumns,
@@ -32,18 +33,23 @@ class ArtworkSkeletonGrid extends StatelessWidget {
                   child: ColoredBox(color: ui.soft),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+                  padding: EdgeInsets.fromLTRB(
+                    adaptive.space(12),
+                    adaptive.space(12),
+                    adaptive.space(12),
+                    adaptive.space(14),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const TrSkeleton(height: 13),
-                      const SizedBox(height: 9),
+                      SizedBox(height: adaptive.space(9)),
                       Row(
                         children: [
                           const TrSkeleton(width: 18, height: 18, radius: 9),
-                          const SizedBox(width: 6),
+                          SizedBox(width: adaptive.space(6)),
                           const Expanded(child: TrSkeleton(height: 10)),
-                          const SizedBox(width: 18),
+                          SizedBox(width: adaptive.space(18)),
                           const TrSkeleton(width: 32, height: 10),
                         ],
                       ),

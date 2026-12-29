@@ -159,6 +159,7 @@ class _FollowingPageState extends State<FollowingPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
+        final adaptive = context.trAdaptive;
         final baseSide = width < 640 ? 16.0 : (width < 1100 ? 24.0 : 34.0);
         final side = math.max(baseSide, (width - 1320) / 2);
         return NotificationListener<ScrollNotification>(
@@ -166,7 +167,7 @@ class _FollowingPageState extends State<FollowingPage> {
           child: ArtworkScrollView(
             slivers: [
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, 26, side, 0),
+                padding: EdgeInsets.fromLTRB(side, adaptive.space(26), side, 0),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -185,7 +186,7 @@ class _FollowingPageState extends State<FollowingPage> {
                                     letterSpacing: -0.9,
                                   ),
                                 ),
-                                const SizedBox(height: 6),
+                                SizedBox(height: adaptive.space(6)),
                                 TrText(
                                   '你关注的画师发布的新作品，按 pixiv 的更新顺序排列。',
                                   style: ui.caption.copyWith(
@@ -196,7 +197,7 @@ class _FollowingPageState extends State<FollowingPage> {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          SizedBox(width: adaptive.space(12)),
                           TrToolButton(
                             LucideIcons.refreshCw,
                             '刷新关注新作',
@@ -204,10 +205,12 @@ class _FollowingPageState extends State<FollowingPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: adaptive.space(12)),
                       Material(
                         color: ui.soft,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(
+                          adaptive.componentSize(14),
+                        ),
                         clipBehavior: Clip.antiAlias,
                         child: TrSwitch(
                           '关注页显示 R-18 内容',
@@ -217,14 +220,19 @@ class _FollowingPageState extends State<FollowingPage> {
                           subtitle: '独立于搜索设置，默认关闭；开启后这里会同时请求全年龄与 R-18 作品。',
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: adaptive.space(20)),
                     ],
                   ),
                 ),
               ),
               if (_loading && _items.isEmpty)
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side, 2, side, 12),
+                  padding: EdgeInsets.fromLTRB(
+                    side,
+                    adaptive.space(2),
+                    side,
+                    adaptive.space(12),
+                  ),
                   sliver: SliverToBoxAdapter(
                     child: ArtworkSkeletonGrid(
                       minWidth: width < 640 ? 140 : 182,
@@ -233,10 +241,15 @@ class _FollowingPageState extends State<FollowingPage> {
                 )
               else if (_items.isEmpty)
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side, 4, side, 12),
+                  padding: EdgeInsets.fromLTRB(
+                    side,
+                    adaptive.space(4),
+                    side,
+                    adaptive.space(12),
+                  ),
                   sliver: SliverToBoxAdapter(
                     child: SizedBox(
-                      height: 340,
+                      height: adaptive.componentSize(340),
                       child: _error == null
                           ? TrEmptyView(
                               '暂时没有关注画师的新作品',
@@ -288,9 +301,9 @@ class _FollowingPageState extends State<FollowingPage> {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   side,
-                  18,
+                  adaptive.space(18),
                   side,
-                  36 + MediaQuery.paddingOf(context).bottom,
+                  adaptive.space(36) + MediaQuery.paddingOf(context).bottom,
                 ),
                 sliver: SliverToBoxAdapter(child: _buildFooter()),
               ),
@@ -303,9 +316,10 @@ class _FollowingPageState extends State<FollowingPage> {
 
   Widget _buildFooter() {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     if (_loading && _items.isNotEmpty) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 18),
+        padding: EdgeInsets.symmetric(vertical: adaptive.space(18)),
         child: const Center(child: TrBusy(size: 17)),
       );
     }
@@ -314,7 +328,7 @@ class _FollowingPageState extends State<FollowingPage> {
     }
     if (!_hasMore) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: EdgeInsets.symmetric(vertical: adaptive.space(20)),
         child: TrText(
           '已经看完了已关注画师的全部新作。',
           textAlign: TextAlign.center,

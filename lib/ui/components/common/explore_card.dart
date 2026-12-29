@@ -18,6 +18,7 @@ class ExploreCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return TrCard(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
       onTap: onTap,
@@ -25,15 +26,15 @@ class ExploreCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: adaptive.componentSize(38),
+            height: adaptive.componentSize(38),
             decoration: BoxDecoration(
               color: context.selectionTint,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(adaptive.componentSize(12)),
             ),
             child: TrIcon(icon, size: 18, color: context.accent),
           ),
-          const SizedBox(height: 9),
+          SizedBox(height: adaptive.space(9)),
           TrText(
             title,
             textAlign: TextAlign.center,
@@ -43,7 +44,7 @@ class ExploreCard extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 3),
+          SizedBox(height: adaptive.space(3)),
           TrText(
             subtitle,
             textAlign: TextAlign.center,

@@ -11,6 +11,7 @@ class ImageQualitySettingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return TrCard(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 9),
       child: TrColumn(
@@ -31,7 +32,7 @@ class ImageQualitySettingCard extends StatelessWidget {
             style: ui.caption.copyWith(height: 1.5),
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 7),
+            padding: EdgeInsets.only(top: adaptive.space(7)),
             child: TrTabs(
               const ['标准', '原图'],
               controller.defaultOriginalImage ? 1 : 0,

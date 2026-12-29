@@ -110,8 +110,8 @@ class _ProgressiveArtworkImageState extends State<ProgressiveArtworkImage> {
           Center(
             child: SizedBox(
               key: ValueKey('artwork-page-loading-${widget.pageIndex}'),
-              width: 22,
-              height: 22,
+              width: context.trAdaptive.componentSize(22),
+              height: context.trAdaptive.componentSize(22),
               child: const TrBusy(size: 22),
             ),
           ),

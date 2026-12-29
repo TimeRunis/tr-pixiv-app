@@ -44,11 +44,12 @@ class RecentArtworksPage extends StatelessWidget {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
+          final adaptive = context.trAdaptive;
           final side = math.max(width < 640 ? 16.0 : 28.0, (width - 1320) / 2);
           if (items.isEmpty) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(adaptive.space(24)),
                 child: TrEmptyView(
                   '还没有浏览记录',
                   hint: '打开任意作品后，它会出现在这里。',
@@ -60,7 +61,7 @@ class RecentArtworksPage extends StatelessWidget {
           return ArtworkScrollView(
             slivers: [
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, 18, side, 0),
+                padding: EdgeInsets.fromLTRB(side, adaptive.space(18), side, 0),
                 sliver: SliverToBoxAdapter(
                   child: SectionHeader(
                     title: '最近浏览',
@@ -77,9 +78,9 @@ class RecentArtworksPage extends StatelessWidget {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   side,
-                  14,
+                  adaptive.space(14),
                   side,
-                  34 + MediaQuery.paddingOf(context).bottom,
+                  adaptive.space(34) + MediaQuery.paddingOf(context).bottom,
                 ),
                 sliver: ArtworkMasonrySliver(
                   items: items,

@@ -57,6 +57,7 @@ class ArtworkInfoPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final detail = this.detail;
     if (detail == null) {
       return InfoSkeleton(showHeader: preview == null);
@@ -70,11 +71,13 @@ class ArtworkInfoPanel extends StatelessWidget {
       children: [
         if (detail.seriesTitle != null)
           Padding(
-            padding: const EdgeInsets.only(top: 6),
+            padding: EdgeInsets.only(top: adaptive.space(6)),
             child: TrText('系列 · ${detail.seriesTitle}', style: ui.caption),
           ),
         Padding(
-          padding: EdgeInsets.only(top: detail.seriesTitle != null ? 10 : 14),
+          padding: EdgeInsets.only(
+            top: adaptive.space(detail.seriesTitle != null ? 10 : 14),
+          ),
           child: Row(
             children: [
               Expanded(
@@ -89,7 +92,7 @@ class ArtworkInfoPanel extends StatelessWidget {
                   onPressed: likeBusy ? null : onToggleLike,
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: adaptive.space(10)),
               Expanded(
                 child: TrButton(
                   key: const ValueKey('artwork-bookmark-button'),
@@ -106,7 +109,7 @@ class ArtworkInfoPanel extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 14),
+          padding: EdgeInsets.only(top: adaptive.space(14)),
           child: Row(
             children: [
               Expanded(
@@ -142,12 +145,12 @@ class ArtworkInfoPanel extends StatelessWidget {
         ),
         if (artwork.isUgoira) ...[
           Padding(
-            padding: const EdgeInsets.only(top: 14),
+            padding: EdgeInsets.only(top: adaptive.space(14)),
             child: Container(
-              padding: const EdgeInsets.all(13),
+              padding: EdgeInsets.all(adaptive.space(13)),
               decoration: BoxDecoration(
                 color: ui.soft,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(adaptive.componentSize(14)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,7 +160,7 @@ class ArtworkInfoPanel extends StatelessWidget {
                     size: 18,
                     color: context.accent,
                   ),
-                  const SizedBox(width: 10),
+                  SizedBox(width: adaptive.space(10)),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -170,7 +173,7 @@ class ArtworkInfoPanel extends StatelessWidget {
                             color: ui.ink,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        SizedBox(height: adaptive.space(3)),
                         if (currentPackage == null)
                           if (ugoiraLoading)
                             const TrBusy(size: 14)
@@ -192,7 +195,7 @@ class ArtworkInfoPanel extends StatelessWidget {
                             style: ui.caption.copyWith(height: 1.5),
                           ),
                         if (currentPackage != null && ugoiraComplete) ...[
-                          const SizedBox(height: 5),
+                          SizedBox(height: adaptive.space(5)),
                           Row(
                             children: [
                               TrIcon(
@@ -200,7 +203,7 @@ class ArtworkInfoPanel extends StatelessWidget {
                                 size: 13,
                                 color: ui.success,
                               ),
-                              const SizedBox(width: 5),
+                              SizedBox(width: adaptive.space(5)),
                               Expanded(
                                 child: TrText(
                                   ugoiraFromCache
@@ -224,7 +227,7 @@ class ArtworkInfoPanel extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 9),
+            padding: EdgeInsets.only(top: adaptive.space(9)),
             child: TrButton(
               '导出 / 转发动图',
               icon: LucideIcons.share2,
@@ -235,7 +238,7 @@ class ArtworkInfoPanel extends StatelessWidget {
           ),
           if (ugoiraComplete)
             Padding(
-              padding: const EdgeInsets.only(top: 3),
+              padding: EdgeInsets.only(top: adaptive.space(3)),
               child: TrText(
                 '可复制内存中的动态 WebP 直接转发，也可保存 GIF / WebP 到本地。',
                 style: ui.caption.copyWith(height: 1.5),
@@ -243,11 +246,11 @@ class ArtworkInfoPanel extends StatelessWidget {
             ),
         ],
         Padding(
-          padding: const EdgeInsets.only(top: 16),
+          padding: EdgeInsets.only(top: adaptive.space(16)),
           child: const Divider(),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 12),
+          padding: EdgeInsets.only(top: adaptive.space(12)),
           child: TrText(
             '标签',
             style: TextStyle(
@@ -258,7 +261,7 @@ class ArtworkInfoPanel extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 5),
+          padding: EdgeInsets.only(top: adaptive.space(5)),
           child: detail.tags.isEmpty
               ? TrText('这个作品没有标签。', style: ui.caption)
               : Wrap(
@@ -283,7 +286,7 @@ class ArtworkInfoPanel extends StatelessWidget {
         ),
         if (detail.caption.trim().isNotEmpty) ...[
           Padding(
-            padding: const EdgeInsets.only(top: 18),
+            padding: EdgeInsets.only(top: adaptive.space(18)),
             child: TrText(
               '作品简介',
               style: TextStyle(
@@ -294,16 +297,16 @@ class ArtworkInfoPanel extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: EdgeInsets.only(top: adaptive.space(4)),
             child: ExpandableCaption(text: detail.caption.trim()),
           ),
         ],
         Padding(
-          padding: const EdgeInsets.only(top: 18),
+          padding: EdgeInsets.only(top: adaptive.space(18)),
           child: const Divider(),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 2),
+          padding: EdgeInsets.only(top: adaptive.space(2)),
           child: Align(
             alignment: Alignment.centerLeft,
             child: TrLink(

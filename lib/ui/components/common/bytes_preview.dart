@@ -10,34 +10,41 @@ class BytesPreview extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: 190,
-    decoration: BoxDecoration(
-      color: const Color(0xff111315),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Center(
-      child: TrImage.memory(
-        bytes,
-        fit: BoxFit.contain,
-        semanticLabel: label,
-        borderRadius: BorderRadius.zero,
-        placeholder: const SizedBox.shrink(),
-        errorBuilder: (_, _, _) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const TrIcon(LucideIcons.imageOff, size: 24, color: Colors.white70),
-            const SizedBox(height: 8),
-            TrText(
-              '无法预览，仍可保存',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, height: 1.45),
-              background: const Color(0xff111315),
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final adaptive = context.trAdaptive;
+    return Container(
+      height: adaptive.componentSize(190),
+      decoration: BoxDecoration(
+        color: const Color(0xff111315),
+        borderRadius: BorderRadius.circular(adaptive.componentSize(14)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Center(
+        child: TrImage.memory(
+          bytes,
+          fit: BoxFit.contain,
+          semanticLabel: label,
+          borderRadius: BorderRadius.zero,
+          placeholder: const SizedBox.shrink(),
+          errorBuilder: (_, _, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const TrIcon(
+                LucideIcons.imageOff,
+                size: 24,
+                color: Colors.white70,
+              ),
+              SizedBox(height: adaptive.space(8)),
+              TrText(
+                '无法预览，仍可保存',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12, height: 1.45),
+                background: const Color(0xff111315),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

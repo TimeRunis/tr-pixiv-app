@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:tr_flutter_ui/tr_flutter_ui.dart';
 
 /// 深色半透明胶囊背景色。
 const darkPillColor = Color(0xd916191e);
@@ -16,7 +17,10 @@ class DarkPill extends StatelessWidget {
       border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
     ),
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.trAdaptive.space(4),
+        vertical: context.trAdaptive.space(3),
+      ),
       child: child,
     ),
   );

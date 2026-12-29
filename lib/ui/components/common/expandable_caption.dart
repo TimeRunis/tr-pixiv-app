@@ -16,6 +16,7 @@ class _ExpandableCaptionState extends State<ExpandableCaption> {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final needsToggle =
         widget.text.length > 180 || '\n'.allMatches(widget.text).length > 4;
     return Column(
@@ -35,12 +36,12 @@ class _ExpandableCaptionState extends State<ExpandableCaption> {
         ),
         if (needsToggle)
           Padding(
-            padding: const EdgeInsets.only(top: 2),
+            padding: EdgeInsets.only(top: adaptive.space(2)),
             child: TextButton(
               onPressed: () => setState(() => _expanded = !_expanded),
               style: TextButton.styleFrom(
                 minimumSize: const Size(44, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: EdgeInsets.symmetric(horizontal: adaptive.space(4)),
               ),
               child: TrText(_expanded ? '收起简介' : '展开全部简介', autoContrast: false),
             ),

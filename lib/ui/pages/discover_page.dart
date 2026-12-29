@@ -120,6 +120,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final width = constraints.maxWidth;
+      final adaptive = context.trAdaptive;
       final baseSide = width < 640 ? 16.0 : (width < 1100 ? 24.0 : 34.0);
       final side = math.max(baseSide, (width - 1320) / 2);
       return NotificationListener<ScrollNotification>(
@@ -127,15 +128,20 @@ class _DiscoverPageState extends State<DiscoverPage> {
         child: ArtworkScrollView(
           slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(side, 12, side, 0),
+              padding: EdgeInsets.fromLTRB(side, adaptive.space(12), side, 0),
               sliver: const SliverToBoxAdapter(child: PixivLinkBox()),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(side, 14, side, 0),
+              padding: EdgeInsets.fromLTRB(side, adaptive.space(14), side, 0),
               sliver: SliverToBoxAdapter(child: _buildExploreLinks()),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(side, 28, side, 12),
+              padding: EdgeInsets.fromLTRB(
+                side,
+                adaptive.space(28),
+                side,
+                adaptive.space(12),
+              ),
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
                   title: '推荐作品',
@@ -151,17 +157,27 @@ class _DiscoverPageState extends State<DiscoverPage> {
             ),
             if (_loading && _items.isEmpty)
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, 4, side, 12),
+                padding: EdgeInsets.fromLTRB(
+                  side,
+                  adaptive.space(4),
+                  side,
+                  adaptive.space(12),
+                ),
                 sliver: SliverToBoxAdapter(
                   child: ArtworkSkeletonGrid(minWidth: width < 640 ? 140 : 182),
                 ),
               )
             else if (_items.isEmpty)
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, 8, side, 12),
+                padding: EdgeInsets.fromLTRB(
+                  side,
+                  adaptive.space(8),
+                  side,
+                  adaptive.space(12),
+                ),
                 sliver: SliverToBoxAdapter(
                   child: SizedBox(
-                    height: 300,
+                    height: adaptive.componentSize(300),
                     child: _error == null
                         ? TrEmptyView(
                             '暂时没有推荐作品',
@@ -200,9 +216,9 @@ class _DiscoverPageState extends State<DiscoverPage> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 side,
-                18,
+                adaptive.space(18),
                 side,
-                34 + MediaQuery.paddingOf(context).bottom,
+                adaptive.space(34) + MediaQuery.paddingOf(context).bottom,
               ),
               sliver: SliverToBoxAdapter(child: _buildFooter(context)),
             ),
@@ -214,9 +230,10 @@ class _DiscoverPageState extends State<DiscoverPage> {
 
   Widget _buildFooter(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     if (_loading && _items.isNotEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 18),
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: adaptive.space(18)),
         child: Center(child: TrBusy(size: 17)),
       );
     }
@@ -225,7 +242,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
     }
     if (!_hasMore && _items.isNotEmpty) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: EdgeInsets.symmetric(vertical: adaptive.space(20)),
         child: TrText(
           '推荐作品已加载完毕',
           textAlign: TextAlign.center,
@@ -233,7 +250,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
         ),
       );
     }
-    if (_items.isEmpty) return const SizedBox(height: 12);
+    if (_items.isEmpty) return SizedBox(height: adaptive.space(12));
     return Center(
       child: TextButton(
         onPressed: _load,

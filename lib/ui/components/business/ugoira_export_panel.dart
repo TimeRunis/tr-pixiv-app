@@ -229,6 +229,7 @@ class _UgoiraExportPanelState extends State<UgoiraExportPanel> {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final package = widget.package;
     final bytes = switch (_tab) {
       0 => _webpBytes,
@@ -240,7 +241,12 @@ class _UgoiraExportPanelState extends State<UgoiraExportPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 10, 4),
+          padding: EdgeInsets.fromLTRB(
+            adaptive.space(22),
+            adaptive.space(12),
+            adaptive.space(10),
+            adaptive.space(4),
+          ),
           child: Row(
             children: [
               Expanded(child: TrText('导出动图', style: ui.title)),
@@ -254,7 +260,12 @@ class _UgoiraExportPanelState extends State<UgoiraExportPanel> {
         ),
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
+            padding: EdgeInsets.fromLTRB(
+              adaptive.space(22),
+              adaptive.space(8),
+              adaptive.space(22),
+              adaptive.space(22),
+            ),
             child: TrColumn(
               padding: EdgeInsets.zero,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -279,7 +290,7 @@ class _UgoiraExportPanelState extends State<UgoiraExportPanel> {
                   ],
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: EdgeInsets.only(top: adaptive.space(8)),
                   child: TrTabs(const ['WebP', 'GIF', 'MP4'], _tab, (index) {
                     if (_busy || index == _tab) return;
                     setState(() {
@@ -290,12 +301,12 @@ class _UgoiraExportPanelState extends State<UgoiraExportPanel> {
                   }),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: EdgeInsets.only(top: adaptive.space(8)),
                   child: _buildSettings(context),
                 ),
                 if (bytes != null) ...[
                   Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: EdgeInsets.only(top: adaptive.space(8)),
                     child: _tab == 2
                         ? VideoBytesPreview(bytes: bytes)
                         : BytesPreview(
@@ -310,22 +321,22 @@ class _UgoiraExportPanelState extends State<UgoiraExportPanel> {
                 ],
                 if (_tab == 0)
                   Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: EdgeInsets.only(top: adaptive.space(8)),
                     child: _buildWebpActions(),
                   ),
                 if (_tab == 1 || _tab == 2)
                   Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: EdgeInsets.only(top: adaptive.space(8)),
                     child: _buildFormatActions(),
                   ),
                 if (_busy)
                   Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: EdgeInsets.only(top: adaptive.space(8)),
                     child: TrProgress(label: _busyLabel),
                   ),
                 if (_error != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
+                    padding: EdgeInsets.only(top: adaptive.space(4)),
                     child: TrNotice(_error!, tone: TrTone.danger),
                   ),
               ],
@@ -340,7 +351,7 @@ class _UgoiraExportPanelState extends State<UgoiraExportPanel> {
     final caption = context.ui.caption;
     return TrGrid(
       minWidth: 124,
-      gap: context.trAdaptive.space(12),
+      gap: 12,
       maxColumns: 2,
       children: [
         Column(

@@ -5,44 +5,48 @@ class AuthorProfileSkeleton extends StatelessWidget {
   const AuthorProfileSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const TrSkeleton(width: 72, height: 72, radius: 36),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                TrSkeleton(width: 150, height: 22),
-                SizedBox(height: 9),
-                TrSkeleton(width: 105, height: 12),
-                SizedBox(height: 14),
-                Row(
-                  children: [
-                    TrSkeleton(width: 72, height: 28, radius: 14),
-                    SizedBox(width: 8),
-                    TrSkeleton(width: 72, height: 28, radius: 14),
-                  ],
-                ),
-              ],
+  Widget build(BuildContext context) {
+    // 与真实组件同步换算，避免加载跳变。
+    final adaptive = context.trAdaptive;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const TrSkeleton(width: 72, height: 72, radius: 36),
+            SizedBox(width: adaptive.space(14)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const TrSkeleton(width: 150, height: 22),
+                  SizedBox(height: adaptive.space(9)),
+                  const TrSkeleton(width: 105, height: 12),
+                  SizedBox(height: adaptive.space(14)),
+                  Row(
+                    children: [
+                      const TrSkeleton(width: 72, height: 28, radius: 14),
+                      SizedBox(width: adaptive.space(8)),
+                      const TrSkeleton(width: 72, height: 28, radius: 14),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 18),
-      const TrSkeleton(height: 12),
-      const SizedBox(height: 8),
-      const FractionallySizedBox(
-        widthFactor: .72,
-        alignment: Alignment.centerLeft,
-        child: TrSkeleton(height: 12),
-      ),
-      const SizedBox(height: 18),
-      const TrSkeleton(height: 46, radius: 23),
-    ],
-  );
+          ],
+        ),
+        SizedBox(height: adaptive.space(18)),
+        const TrSkeleton(height: 12),
+        SizedBox(height: adaptive.space(8)),
+        const FractionallySizedBox(
+          widthFactor: .72,
+          alignment: Alignment.centerLeft,
+          child: TrSkeleton(height: 12),
+        ),
+        SizedBox(height: adaptive.space(18)),
+        const TrSkeleton(height: 46, radius: 23),
+      ],
+    );
+  }
 }

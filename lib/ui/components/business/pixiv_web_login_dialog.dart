@@ -71,6 +71,7 @@ class _PixivWebLoginDialogState extends State<PixivWebLoginDialog> {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final height = math.min(760.0, MediaQuery.sizeOf(context).height - 48);
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
@@ -82,15 +83,22 @@ class _PixivWebLoginDialogState extends State<PixivWebLoginDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 10, 10),
+              padding: EdgeInsets.fromLTRB(
+                adaptive.space(20),
+                adaptive.space(12),
+                adaptive.space(10),
+                adaptive.space(10),
+              ),
               child: Row(
                 children: [
                   Container(
-                    width: 34,
-                    height: 34,
+                    width: adaptive.componentSize(34),
+                    height: adaptive.componentSize(34),
                     decoration: BoxDecoration(
                       color: context.selectionTint,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(
+                        adaptive.componentSize(10),
+                      ),
                     ),
                     child: TrIcon(
                       LucideIcons.lock,
@@ -98,7 +106,7 @@ class _PixivWebLoginDialogState extends State<PixivWebLoginDialog> {
                       color: context.accent,
                     ),
                   ),
-                  const SizedBox(width: 11),
+                  SizedBox(width: adaptive.space(11)),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,7 +116,7 @@ class _PixivWebLoginDialogState extends State<PixivWebLoginDialog> {
                           variant: TrTextVariant.title,
                           style: TextStyle(color: ui.ink),
                         ),
-                        const SizedBox(height: 2),
+                        SizedBox(height: adaptive.space(2)),
                         TrText(
                           '在下面的 pixiv 官方页面完成登录，应用只读取会话 Cookie',
                           style: ui.caption,

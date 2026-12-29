@@ -20,6 +20,7 @@ class AccountCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final signedIn = controller.signedIn;
     return TrCard(
       padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
@@ -72,7 +73,7 @@ class AccountCard extends StatelessWidget {
                 ),
               ],
             ),
-          const SizedBox(height: 6),
+          SizedBox(height: adaptive.space(6)),
           const TrDivider(),
           TrMenuRow(
             '允许搜索 R-18 内容',
@@ -90,7 +91,7 @@ class AccountCard extends StatelessWidget {
               activeThumbColor: readableOn(context.accent),
             ),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: adaptive.space(2)),
         ],
       ),
     );

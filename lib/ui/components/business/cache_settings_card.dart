@@ -187,6 +187,7 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     final controller = widget.controller;
     final enabled = controller.cache.enabled;
     final stats = _stats ?? CacheStats.empty;
@@ -220,7 +221,7 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
                     size: 16,
                     color: context.accent,
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: adaptive.space(8)),
                   TrText(
                     '缓存文件夹',
                     style: TextStyle(
@@ -239,14 +240,14 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
               ),
               if (controller.cacheWarning != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: EdgeInsets.only(top: adaptive.space(2)),
                   child: TrNotice(
                     controller.cacheWarning!,
                     tone: TrTone.danger,
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.only(top: 4),
+                padding: EdgeInsets.only(top: adaptive.space(4)),
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -269,7 +270,7 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
               ),
               if (_folderError != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: EdgeInsets.only(top: adaptive.space(2)),
                   child: TrNotice(_folderError!, tone: TrTone.danger),
                 ),
             ],
@@ -313,14 +314,14 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
                 style: ui.caption.copyWith(height: 1.5),
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding: EdgeInsets.only(top: adaptive.space(6)),
                 child: Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     SizedBox(
-                      width: 152,
+                      width: adaptive.componentSize(152),
                       child: TrInput(
                         controller: _imageLimit,
                         label: '图片上限 (MB)',
@@ -331,7 +332,7 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
                       ),
                     ),
                     SizedBox(
-                      width: 152,
+                      width: adaptive.componentSize(152),
                       child: TrInput(
                         controller: _ugoiraLimit,
                         label: '动图上限 (MB)',
@@ -353,14 +354,19 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
               ),
               if (_limitError != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: EdgeInsets.only(top: adaptive.space(4)),
                   child: TrNotice(_limitError!, tone: TrTone.danger),
                 ),
             ],
           ),
           const TrDivider(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 6, 8),
+            padding: EdgeInsets.fromLTRB(
+              adaptive.space(12),
+              adaptive.space(10),
+              adaptive.space(6),
+              adaptive.space(8),
+            ),
             child: Row(
               children: [
                 Expanded(

@@ -22,6 +22,7 @@ class CacheRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return TrMenuRow(
       title,
       subtitle: TrText(subtitle, style: ui.caption),
@@ -32,7 +33,7 @@ class CacheRow extends StatelessWidget {
             formatBytes(bytes),
             style: ui.caption.copyWith(fontWeight: FontWeight.w600),
           ),
-          const SizedBox(width: 4),
+          SizedBox(width: adaptive.space(4)),
           TextButton(
             onPressed: onClear,
             child: TrText(busy ? '清理中…' : '清理', autoContrast: false),

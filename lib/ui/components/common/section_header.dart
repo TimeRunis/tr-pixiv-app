@@ -18,20 +18,21 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (icon != null) ...[
           Container(
-            width: 34,
-            height: 34,
+            width: adaptive.componentSize(34),
+            height: adaptive.componentSize(34),
             decoration: BoxDecoration(
               color: context.selectionTint,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(adaptive.componentSize(10)),
             ),
             child: TrIcon(icon, size: 17, color: context.accent),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: adaptive.space(12)),
         ],
         Expanded(
           child: Column(
@@ -43,13 +44,16 @@ class SectionHeader extends StatelessWidget {
                 style: TextStyle(color: ui.ink, letterSpacing: -0.2),
               ),
               if (subtitle != null) ...[
-                const SizedBox(height: 3),
+                SizedBox(height: adaptive.space(3)),
                 TrText(subtitle!, style: ui.caption),
               ],
             ],
           ),
         ),
-        if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+        if (trailing != null) ...[
+          SizedBox(width: adaptive.space(12)),
+          trailing!,
+        ],
       ],
     );
   }

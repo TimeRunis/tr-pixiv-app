@@ -87,6 +87,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
+        final adaptive = context.trAdaptive;
         final baseSide = width < 640 ? 16.0 : 28.0;
         final side = math.max(baseSide, (width - 880) / 2);
         return TrFastScrollView(
@@ -94,9 +95,9 @@ class _SettingsPageState extends State<SettingsPage> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 side,
-                26,
+                adaptive.space(26),
                 side,
-                38 + MediaQuery.paddingOf(context).bottom,
+                adaptive.space(38) + MediaQuery.paddingOf(context).bottom,
               ),
               sliver: SliverToBoxAdapter(
                 child: TrColumn(
@@ -117,7 +118,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     if (controller.credentialWarning != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 18),
+                        padding: EdgeInsets.only(top: adaptive.space(18)),
                         child: TrNotice(
                           controller.credentialWarning!,
                           tone: TrTone.danger,
@@ -125,7 +126,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     Padding(
                       padding: EdgeInsets.only(
-                        top: controller.credentialWarning != null ? 10 : 18,
+                        top: controller.credentialWarning != null
+                            ? adaptive.space(10)
+                            : adaptive.space(18),
                       ),
                       child: const SectionHeader(
                         title: 'pixiv 账号',
@@ -134,7 +137,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: EdgeInsets.only(top: adaptive.space(6)),
                       child: AccountCard(
                         controller: controller,
                         onLogin: () => _login(context),
@@ -143,7 +146,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 20),
+                      padding: EdgeInsets.only(top: adaptive.space(20)),
                       child: const SectionHeader(
                         title: '外观',
                         subtitle: '主题与默认图片画质',
@@ -151,7 +154,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: EdgeInsets.only(top: adaptive.space(6)),
                       child: TrCard(
                         padding: const EdgeInsets.all(8),
                         child: TrTabs(
@@ -163,11 +166,11 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: EdgeInsets.only(top: adaptive.space(6)),
                       child: ImageQualitySettingCard(controller: controller),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 20),
+                      padding: EdgeInsets.only(top: adaptive.space(20)),
                       child: SettingsFold(
                         title: '浏览与链接',
                         subtitle: '让 pixiv 链接更快地变成正在看的作品',
@@ -226,7 +229,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 10),
+                      padding: EdgeInsets.only(top: adaptive.space(10)),
                       child: SettingsFold(
                         title: '缓存',
                         subtitle: '缓存文件夹与大小上限均可自定义；默认不限制大小，超出上限时清理最久未使用的文件',
@@ -236,7 +239,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 10),
+                      padding: EdgeInsets.only(top: adaptive.space(10)),
                       child: SettingsFold(
                         title: '本地数据',
                         subtitle: '浏览记录与搜索历史只保存在这台设备上',
@@ -283,7 +286,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 10),
+                      padding: EdgeInsets.only(top: adaptive.space(10)),
                       child: SettingsFold(
                         title: '更新',
                         subtitle: '检查新版本、自动下载更新包，并选择更新检查频率',
@@ -293,7 +296,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 10),
+                      padding: EdgeInsets.only(top: adaptive.space(10)),
                       child: SettingsFold(
                         title: '关于',
                         subtitle: '一个专注浏览、搜索与动图导出的第三方客户端',
@@ -310,11 +313,13 @@ class _SettingsPageState extends State<SettingsPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Container(
-                                    width: 42,
-                                    height: 42,
+                                    width: adaptive.componentSize(42),
+                                    height: adaptive.componentSize(42),
                                     decoration: BoxDecoration(
                                       color: context.accent,
-                                      borderRadius: BorderRadius.circular(13),
+                                      borderRadius: BorderRadius.circular(
+                                        adaptive.componentSize(13),
+                                      ),
                                     ),
                                     child: TrIcon(
                                       LucideIcons.sparkles,
@@ -322,7 +327,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                       color: readableOn(context.accent),
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
+                                  SizedBox(width: adaptive.space(12)),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -336,7 +341,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                             color: ui.ink,
                                           ),
                                         ),
-                                        const SizedBox(height: 3),
+                                        SizedBox(height: adaptive.space(3)),
                                         TrText(
                                           '版本 $appVersion · 第三方非官方客户端',
                                           style: ui.caption,
@@ -347,7 +352,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                 ],
                               ),
                               Padding(
-                                padding: const EdgeInsets.only(top: 10),
+                                padding: EdgeInsets.only(
+                                  top: adaptive.space(10),
+                                ),
                                 child: TrText(
                                   '界面使用本地 tr_flutter_ui 组件库。浏览与搜索通过 pixiv 网页端接口完成；账号会话只保存在系统安全存储中，并仅发送给 pixiv.net。',
                                   style: ui.caption.copyWith(
@@ -357,7 +364,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                 ),
                               ),
                               Padding(
-                                padding: const EdgeInsets.only(top: 6),
+                                padding: EdgeInsets.only(
+                                  top: adaptive.space(6),
+                                ),
                                 child: Wrap(
                                   spacing: 10,
                                   runSpacing: 4,
@@ -391,7 +400,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 12),
+                      padding: EdgeInsets.only(top: adaptive.space(12)),
                       child: Center(
                         child: TrText('TR Pixiv · 专注于发现与欣赏', style: ui.caption),
                       ),

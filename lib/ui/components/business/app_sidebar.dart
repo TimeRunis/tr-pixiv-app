@@ -23,6 +23,7 @@ class AppSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
+    final adaptive = context.trAdaptive;
     return ColoredBox(
       color: ui.canvas,
       child: DecoratedBox(
@@ -30,21 +31,28 @@ class AppSidebar extends StatelessWidget {
           border: Border(right: BorderSide(color: ui.line)),
         ),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16, showBrand ? 22 : 16, 16, 16),
+          padding: EdgeInsets.fromLTRB(
+            adaptive.space(16),
+            adaptive.space(showBrand ? 22 : 16),
+            adaptive.space(16),
+            adaptive.space(16),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (showBrand) ...[
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  padding: EdgeInsets.symmetric(horizontal: adaptive.space(6)),
                   child: Row(
                     children: [
                       Container(
-                        width: 40,
-                        height: 40,
+                        width: adaptive.componentSize(40),
+                        height: adaptive.componentSize(40),
                         decoration: BoxDecoration(
                           color: context.accent,
-                          borderRadius: BorderRadius.circular(13),
+                          borderRadius: BorderRadius.circular(
+                            adaptive.componentSize(13),
+                          ),
                         ),
                         child: TrIcon(
                           LucideIcons.sparkles,
@@ -52,7 +60,7 @@ class AppSidebar extends StatelessWidget {
                           color: readableOn(context.accent),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: adaptive.space(12)),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +74,7 @@ class AppSidebar extends StatelessWidget {
                                 letterSpacing: -0.4,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            SizedBox(height: adaptive.space(2)),
                             TrText('专注看图与发现', style: ui.caption),
                           ],
                         ),
@@ -74,10 +82,15 @@ class AppSidebar extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 28),
+                SizedBox(height: adaptive.space(28)),
               ] else ...[
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 2, 8, 10),
+                  padding: EdgeInsets.fromLTRB(
+                    adaptive.space(8),
+                    adaptive.space(2),
+                    adaptive.space(8),
+                    adaptive.space(10),
+                  ),
                   child: TrText(
                     '浏览',
                     style: ui.caption.copyWith(
@@ -94,16 +107,16 @@ class AppSidebar extends StatelessWidget {
                 onChanged: onSelect,
                 axis: Axis.vertical,
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: adaptive.space(24)),
               const TrDivider(),
               const Spacer(),
               AccountSummaryCard(
                 controller: controller,
                 onTap: () => onSelect(3),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: adaptive.space(14)),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                padding: EdgeInsets.symmetric(horizontal: adaptive.space(6)),
                 child: TrText(
                   '非 pixiv 官方应用\n作品版权归原作者所有',
                   style: ui.caption.copyWith(height: 1.6),

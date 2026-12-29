@@ -20,6 +20,7 @@ class ViewerControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final adaptive = context.trAdaptive;
     return Positioned(
       left: 0,
       right: 0,
@@ -40,7 +41,12 @@ class ViewerControls extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 42, 14, 14),
+            padding: EdgeInsets.fromLTRB(
+              adaptive.space(14),
+              adaptive.space(42),
+              adaptive.space(14),
+              adaptive.space(14),
+            ),
             child: Row(
               spacing: 8,
               children: [
