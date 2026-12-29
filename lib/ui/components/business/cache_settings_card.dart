@@ -213,7 +213,7 @@ class _CacheSettingsCardState extends State<CacheSettingsCard> {
               children: [
                 Row(
                   children: [
-                    Icon(
+                    TrIcon(
                       LucideIcons.folderOpen,
                       size: 16,
                       color: context.accent,

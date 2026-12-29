@@ -76,7 +76,7 @@ class TagOptionsOverlay extends StatelessWidget {
                             color: ui.soft,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Icon(
+                          child: TrIcon(
                             option.curated ? LucideIcons.tags : LucideIcons.tag,
                             size: 15,
                             color: option.curated ? context.accent : ui.muted,
@@ -139,7 +139,7 @@ class TagOptionsOverlay extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Icon(
+                        TrIcon(
                           LucideIcons.arrowUpRight,
                           size: 14,
                           color: ui.muted,

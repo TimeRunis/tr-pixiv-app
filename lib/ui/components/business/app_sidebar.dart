@@ -46,7 +46,7 @@ class AppSidebar extends StatelessWidget {
                           color: context.accent,
                           borderRadius: BorderRadius.circular(13),
                         ),
-                        child: Icon(
+                        child: TrIcon(
                           LucideIcons.sparkles,
                           size: 21,
                           color: readableOn(context.accent),

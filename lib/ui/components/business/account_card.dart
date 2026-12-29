@@ -28,7 +28,7 @@ class AccountCard extends StatelessWidget {
         children: [
           TrMenuRow(
             signedIn ? 'pixiv 已连接' : '尚未登录 pixiv',
-            leading: Icon(
+            leading: TrIcon(
               signedIn ? LucideIcons.circleCheck : LucideIcons.userRound,
               size: 20,
               color: signedIn ? context.accent : ui.muted,
@@ -52,7 +52,7 @@ class AccountCard extends StatelessWidget {
                 const TrDivider(),
                 TrMenuRow(
                   '登录 pixiv',
-                  leading: const Icon(LucideIcons.logIn, size: 18),
+                  leading: const TrIcon(LucideIcons.logIn, size: 18),
                   trailing: TrButton(
                     '登录',
                     icon: LucideIcons.logIn,
@@ -62,7 +62,7 @@ class AccountCard extends StatelessWidget {
                 const TrDivider(),
                 TrMenuRow(
                   '手动填写 Session ID',
-                  leading: const Icon(LucideIcons.lock, size: 18),
+                  leading: const TrIcon(LucideIcons.lock, size: 18),
                   trailing: TrButton(
                     '填写',
                     style: TrButtonStyle.secondary,
@@ -76,7 +76,7 @@ class AccountCard extends StatelessWidget {
           const TrDivider(),
           TrMenuRow(
             '允许搜索 R-18 内容',
-            leading: const Icon(LucideIcons.shieldAlert, size: 18),
+            leading: const TrIcon(LucideIcons.shieldAlert, size: 18),
             subtitle: TrText(
               signedIn
                   ? '默认关闭。开启后，仍需要在搜索筛选里选择「R-18」才会只显示成人内容；关注页的范围请到关注页单独切换。'

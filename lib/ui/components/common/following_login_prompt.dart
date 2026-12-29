@@ -29,7 +29,11 @@ class FollowingLoginPrompt extends StatelessWidget {
                   color: context.selectionTint,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(LucideIcons.users, size: 30, color: context.accent),
+                child: TrIcon(
+                  LucideIcons.users,
+                  size: 30,
+                  color: context.accent,
+                ),
               ),
               const SizedBox(height: 18),
               TrText(

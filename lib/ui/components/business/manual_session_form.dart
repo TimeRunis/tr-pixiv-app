@@ -85,7 +85,7 @@ class _ManualSessionFormState extends State<ManualSessionForm> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: _openBrowser,
-            icon: const Icon(LucideIcons.externalLink, size: 15),
+            icon: const TrIcon(LucideIcons.externalLink, size: 15),
             label: const TrText('在系统浏览器中打开 pixiv 登录页'),
           ),
         ),

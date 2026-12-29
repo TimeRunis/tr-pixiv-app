@@ -31,7 +31,7 @@ class ExploreCard extends StatelessWidget {
               color: context.selectionTint,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, size: 18, color: context.accent),
+            child: TrIcon(icon, size: 18, color: context.accent),
           ),
           const SizedBox(height: 9),
           TrText(

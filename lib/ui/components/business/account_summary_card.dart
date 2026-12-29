@@ -36,7 +36,7 @@ class AccountSummaryCard extends StatelessWidget {
           color: signedIn ? context.accent.withValues(alpha: 0.14) : ui.soft,
           shape: BoxShape.circle,
         ),
-        child: Icon(
+        child: TrIcon(
           signedIn ? LucideIcons.circleCheck : LucideIcons.logIn,
           size: 17,
           color: signedIn ? context.accent : ui.muted,
@@ -56,7 +56,7 @@ class AccountSummaryCard extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: ui.caption.copyWith(fontSize: 11.5),
       ),
-      trailing: Icon(LucideIcons.chevronRight, size: 15, color: ui.muted),
+      trailing: TrIcon(LucideIcons.chevronRight, size: 15, color: ui.muted),
     );
   }
 }

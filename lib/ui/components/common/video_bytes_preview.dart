@@ -22,7 +22,7 @@ class VideoBytesPreview extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 8,
         children: [
-          Icon(
+          TrIcon(
             LucideIcons.video,
             size: context.trAdaptive.componentSize(28),
             color: Colors.white70,

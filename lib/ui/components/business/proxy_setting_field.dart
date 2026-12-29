@@ -186,7 +186,7 @@ class _ProxySettingFieldState extends State<ProxySettingField> {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.globe, size: 16, color: context.accent),
+              TrIcon(LucideIcons.globe, size: 16, color: context.accent),
               const SizedBox(width: 8),
               TrText(
                 '代理连接',

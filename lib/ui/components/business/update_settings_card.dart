@@ -119,7 +119,7 @@ class _UpdateSettingsCardState extends State<UpdateSettingsCard> {
           if (isWindows || isAndroid) ...[
             TrMenuRow(
               '自动下载更新',
-              leading: const Icon(LucideIcons.download, size: 18),
+              leading: const TrIcon(LucideIcons.download, size: 18),
               subtitle: TrText(
                 isWindows
                     ? '发现新版本后自动下载、替换并重启 Windows 应用。'

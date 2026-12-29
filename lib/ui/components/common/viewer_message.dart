@@ -25,7 +25,7 @@ class ViewerMessage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 32, color: Colors.white70),
+          TrIcon(icon, size: 32, color: Colors.white70),
           const SizedBox(height: 14),
           TrText(
             title,

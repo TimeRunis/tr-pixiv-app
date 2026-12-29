@@ -88,7 +88,7 @@ class _PixivLinkBoxState extends State<PixivLinkBox> {
                   color: context.selectionTint,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
+                child: TrIcon(
                   LucideIcons.clipboardPaste,
                   size: 18,
                   color: context.accent,

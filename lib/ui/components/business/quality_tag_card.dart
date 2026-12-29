@@ -27,14 +27,14 @@ class QualityTagCard extends StatelessWidget {
                   color: context.selectionTint,
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(
+                child: TrIcon(
                   LucideIcons.bookmark,
                   size: 14,
                   color: context.accent,
                 ),
               ),
               const Spacer(),
-              Icon(LucideIcons.arrowUpRight, size: 15, color: ui.muted),
+              TrIcon(LucideIcons.arrowUpRight, size: 15, color: ui.muted),
             ],
           ),
           const SizedBox(height: 11),

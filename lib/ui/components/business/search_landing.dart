@@ -116,7 +116,7 @@ class SearchLanding extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(LucideIcons.info, size: 16, color: ui.muted),
+              TrIcon(LucideIcons.info, size: 16, color: ui.muted),
               const SizedBox(width: 9),
               Expanded(
                 child: TrText(

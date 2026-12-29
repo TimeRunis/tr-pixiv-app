@@ -81,7 +81,7 @@ class ArtworkCard extends StatelessWidget {
                                   color: Colors.white.withValues(alpha: 0.32),
                                 ),
                               ),
-                              child: const Icon(
+                              child: const TrIcon(
                                 LucideIcons.play,
                                 size: 21,
                                 color: Colors.white,
@@ -180,7 +180,7 @@ class ArtworkCard extends StatelessWidget {
                       ? Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
+                            TrIcon(
                               showBookmarks
                                   ? LucideIcons.bookmark
                                   : LucideIcons.eye,
@@ -235,7 +235,7 @@ class _ImageBadge extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 12, color: foreground),
+              TrIcon(icon, size: 12, color: foreground),
               const SizedBox(width: 4),
             ],
             TrText(

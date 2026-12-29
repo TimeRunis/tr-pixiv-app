@@ -29,7 +29,7 @@ class SectionHeader extends StatelessWidget {
               color: context.selectionTint,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 17, color: context.accent),
+            child: TrIcon(icon, size: 17, color: context.accent),
           ),
           const SizedBox(width: 12),
         ],

@@ -92,7 +92,7 @@ class _PixivWebLoginDialogState extends State<PixivWebLoginDialog> {
                       color: context.selectionTint,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(
+                    child: TrIcon(
                       LucideIcons.lock,
                       size: 17,
                       color: context.accent,

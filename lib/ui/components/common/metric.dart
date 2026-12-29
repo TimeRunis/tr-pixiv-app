@@ -21,7 +21,7 @@ class Metric extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 13, color: ui.muted),
+            TrIcon(icon, size: 13, color: ui.muted),
             const SizedBox(width: 4),
             Flexible(
               child: TrText(

@@ -26,7 +26,7 @@ class BytesPreview extends StatelessWidget {
         errorBuilder: (_, _, _) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.imageOff, size: 24, color: Colors.white70),
+            const TrIcon(LucideIcons.imageOff, size: 24, color: Colors.white70),
             const SizedBox(height: 8),
             TrText(
               '无法预览，仍可保存',

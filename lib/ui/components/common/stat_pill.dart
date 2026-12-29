@@ -19,7 +19,7 @@ class StatPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: ui.muted),
+          TrIcon(icon, size: 13, color: ui.muted),
           const SizedBox(width: 5),
           TrText(
             label,

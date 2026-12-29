@@ -144,7 +144,11 @@ class ArtworkInfoPanel extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(LucideIcons.clapperboard, size: 18, color: context.accent),
+                TrIcon(
+                  LucideIcons.clapperboard,
+                  size: 18,
+                  color: context.accent,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -183,7 +187,7 @@ class ArtworkInfoPanel extends StatelessWidget {
                         const SizedBox(height: 5),
                         Row(
                           children: [
-                            Icon(
+                            TrIcon(
                               LucideIcons.circleCheck,
                               size: 13,
                               color: ui.success,

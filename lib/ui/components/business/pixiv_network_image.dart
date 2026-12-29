@@ -81,7 +81,7 @@ class _ImageFallback extends StatelessWidget {
   Widget build(BuildContext context) => ColoredBox(
     color: context.ui.soft,
     child: Center(
-      child: Icon(LucideIcons.imageOff, size: 26, color: context.ui.muted),
+      child: TrIcon(LucideIcons.imageOff, size: 26, color: context.ui.muted),
     ),
   );
 }

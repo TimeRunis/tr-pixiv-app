@@ -164,7 +164,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           children: [
                             TrMenuRow(
                               '启动时读取剪贴板中的 pixiv 链接',
-                              leading: const Icon(
+                              leading: const TrIcon(
                                 LucideIcons.clipboardPaste,
                                 size: 18,
                               ),
@@ -182,7 +182,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             const TrDivider(),
                             TrMenuRow(
                               '立即读取剪贴板',
-                              leading: const Icon(
+                              leading: const TrIcon(
                                 LucideIcons.clipboardPaste,
                                 size: 18,
                               ),
@@ -286,7 +286,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                     color: context.accent,
                                     borderRadius: BorderRadius.circular(13),
                                   ),
-                                  child: Icon(
+                                  child: TrIcon(
                                     LucideIcons.sparkles,
                                     size: 21,
                                     color: readableOn(context.accent),

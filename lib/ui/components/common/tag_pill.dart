@@ -52,7 +52,7 @@ class TagPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(
+                TrIcon(
                   icon,
                   size: dense ? 13 : 14,
                   color: !enabled
@@ -92,7 +92,7 @@ class TagPill extends StatelessWidget {
                   customBorder: const CircleBorder(),
                   child: Padding(
                     padding: const EdgeInsets.all(2),
-                    child: Icon(LucideIcons.x, size: 13, color: ui.muted),
+                    child: TrIcon(LucideIcons.x, size: 13, color: ui.muted),
                   ),
                 ),
               ],
